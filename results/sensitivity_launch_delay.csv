@@ -1,0 +1,13 @@
+Launch delay (months),Sea state,Subscribers end (M),Lowest service quality,Months of congestion (quality < 0.9),Congestion episode (quality < 0.9 for 3+ months),Service collapse (quality < 0.6 for 3+ months),Peak churn (%/month),Operating income ($B),Free cash flow ($B),Lowest funding factor
+1,Calm,31.1773,0.9571,0.0000,False,False,1.3000,58.6861,47.9816,1.0000
+1,Supply crunch,33.4920,0.7853,22.0000,True,False,1.6790,72.3589,67.4189,1.0000
+2,Calm,31.0278,0.9566,0.0000,False,False,1.3000,58.0854,47.3809,1.0000
+2,Supply crunch,33.3255,0.7847,22.0000,True,False,1.6818,71.6977,66.7577,1.0000
+3,Calm,30.8758,0.9556,0.0000,False,False,1.3000,57.4774,46.7730,1.0000
+3,Supply crunch,33.1536,0.7840,22.0000,True,False,1.6848,71.0230,66.0830,1.0000
+4,Calm,30.7214,0.9540,0.0000,False,False,1.3000,56.8629,46.1585,1.0000
+4,Supply crunch,32.9764,0.7832,22.0000,True,False,1.6881,70.3347,65.3948,1.0000
+6,Calm,30.4044,0.9506,0.0000,False,False,1.3000,55.6108,44.9064,1.0000
+6,Supply crunch,32.6057,0.7814,22.0000,True,False,1.6955,68.9157,63.9757,1.0000
+9,Calm,29.9200,0.9457,0.0000,False,False,1.3000,53.7232,43.0206,0.9828
+9,Supply crunch,32.0125,0.7781,22.0000,True,False,1.7093,66.7174,61.7775,1.0000

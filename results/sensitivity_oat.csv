@@ -1,0 +1,46 @@
+Parameter,Basis,Low,High,Outcome,Baseline,At low,At high,Swing
+Demand concentration,Assumed,0.3000,0.7000,Subscribers end (M),30.8758,32.6657,28.5191,4.1466
+Demand concentration,Assumed,0.3000,0.7000,Lowest service quality,0.9556,0.9962,0.9211,0.0751
+Demand concentration,Assumed,0.3000,0.7000,Operating income ($B),57.4774,64.3412,49.2042,15.1370
+Market size (M subscribers),Estimated range,30.0000,200.0000,Subscribers end (M),30.8758,20.1195,35.8345,15.7150
+Market size (M subscribers),Estimated range,30.0000,200.0000,Lowest service quality,0.9556,0.9565,0.9538,0.0027
+Market size (M subscribers),Estimated range,30.0000,200.0000,Operating income ($B),57.4774,42.1928,62.7415,20.5487
+Starship ramp start (month),Assumed (programme delays),72.0000,96.0000,Subscribers end (M),30.8758,30.8758,29.8408,1.0350
+Starship ramp start (month),Assumed (programme delays),72.0000,96.0000,Lowest service quality,0.9556,0.9556,0.9447,0.0109
+Starship ramp start (month),Assumed (programme delays),72.0000,96.0000,Operating income ($B),57.4774,57.4774,58.0069,0.5295
+V3 capacity (x V2 Mini),Sourced claim as upper bound,6.0000,10.0000,Subscribers end (M),30.8758,30.8001,30.8758,0.0757
+V3 capacity (x V2 Mini),Sourced claim as upper bound,6.0000,10.0000,Lowest service quality,0.9556,0.9541,0.9556,0.0015
+V3 capacity (x V2 Mini),Sourced claim as upper bound,6.0000,10.0000,Operating income ($B),57.4774,57.2969,57.4774,0.1806
+Falcon rate 2027-28 (x 2026),Assumed,0.4000,1.0000,Subscribers end (M),30.8758,30.8751,30.8758,0.0007
+Falcon rate 2027-28 (x 2026),Assumed,0.4000,1.0000,Lowest service quality,0.9556,0.9556,0.9556,0.0000
+Falcon rate 2027-28 (x 2026),Assumed,0.4000,1.0000,Operating income ($B),57.4774,58.6779,57.4774,1.2005
+Quality threshold for churn,Assumed,0.5000,0.7000,Subscribers end (M),30.8758,31.0314,30.5970,0.4343
+Quality threshold for churn,Assumed,0.5000,0.7000,Lowest service quality,0.9556,0.9539,0.9583,0.0044
+Quality threshold for churn,Assumed,0.5000,0.7000,Operating income ($B),57.4774,58.0332,56.4863,1.5469
+Maximum churn (per month),Assumed,0.0600,0.2000,Subscribers end (M),30.8758,30.9814,30.7715,0.2100
+Maximum churn (per month),Assumed,0.0600,0.2000,Lowest service quality,0.9556,0.9544,0.9568,0.0024
+Maximum churn (per month),Assumed,0.0600,0.2000,Operating income ($B),57.4774,57.8538,57.1048,0.7491
+Base churn (per month),Assumed,0.0070,0.0150,Subscribers end (M),30.8758,34.4535,25.7805,8.6730
+Base churn (per month),Assumed,0.0070,0.0150,Lowest service quality,0.9556,0.9459,0.9689,0.0230
+Base churn (per month),Assumed,0.0070,0.0150,Operating income ($B),57.4774,64.4833,47.2152,17.2681
+Competitor churn (per month),Assumed,0.0000,0.0060,Subscribers end (M),30.8758,31.9341,29.8529,2.0812
+Competitor churn (per month),Assumed,0.0000,0.0060,Lowest service quality,0.9556,0.9556,0.9556,0.0000
+Competitor churn (per month),Assumed,0.0000,0.0060,Operating income ($B),57.4774,58.3123,56.6601,1.6523
+Price sensitivity,Sourced range,0.4000,1.0000,Subscribers end (M),30.8758,30.8758,30.8758,0.0000
+Price sensitivity,Sourced range,0.4000,1.0000,Lowest service quality,0.9556,0.9556,0.9556,0.0000
+Price sensitivity,Sourced range,0.4000,1.0000,Operating income ($B),57.4774,57.4774,57.4774,0.0000
+Reinvestment share,Derived range,0.4600,0.6000,Subscribers end (M),30.8758,30.8644,30.8758,0.0114
+Reinvestment share,Derived range,0.4600,0.6000,Lowest service quality,0.9556,0.9554,0.9556,0.0003
+Reinvestment share,Derived range,0.4600,0.6000,Operating income ($B),57.4774,57.5176,57.4774,0.0402
+V3 capex ratio,Assumed,1.5000,4.0000,Subscribers end (M),30.8758,30.8758,30.8629,0.0129
+V3 capex ratio,Assumed,1.5000,4.0000,Lowest service quality,0.9556,0.9556,0.9556,0.0000
+V3 capex ratio,Assumed,1.5000,4.0000,Operating income ($B),57.4774,58.1981,56.5135,1.6846
+Launch delay (months),Assumed,1.0000,6.0000,Subscribers end (M),30.8758,31.1773,30.4044,0.7729
+Launch delay (months),Assumed,1.0000,6.0000,Lowest service quality,0.9556,0.9571,0.9506,0.0065
+Launch delay (months),Assumed,1.0000,6.0000,Operating income ($B),57.4774,58.6861,55.6108,3.0753
+Satellite lifetime (months),"Sourced ~5 yr, +/- 1 yr",48.0000,72.0000,Subscribers end (M),30.8758,30.6577,30.9828,0.3251
+Satellite lifetime (months),"Sourced ~5 yr, +/- 1 yr",48.0000,72.0000,Lowest service quality,0.9556,0.9500,0.9560,0.0060
+Satellite lifetime (months),"Sourced ~5 yr, +/- 1 yr",48.0000,72.0000,Operating income ($B),57.4774,55.2925,59.1642,3.8717
+Seasonal amplitude,Assumed,0.0000,0.2000,Subscribers end (M),30.8758,30.8926,30.8629,0.0297
+Seasonal amplitude,Assumed,0.0000,0.2000,Lowest service quality,0.9556,0.9540,0.9550,0.0010
+Seasonal amplitude,Assumed,0.0000,0.2000,Operating income ($B),57.4774,57.5150,57.4476,0.0674

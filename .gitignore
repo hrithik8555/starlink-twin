@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+vensim/starlink_dt_model.py
+vensim/starlink_dt_model_single_view.py

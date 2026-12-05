@@ -1,0 +1,18 @@
+file,section,rows,columns
+01_subscriber_count_timeline.csv,Subscriber Count Timeline,12,Date | Subscribers | Source
+02_satellites_in_orbit_validation_series.csv,Satellites in Orbit (validation series),6,Date | In orbit | Source
+03_satellites_in_orbit_validation_series.csv,Satellites in Orbit (validation series),3,Date | Figure | Source
+04_cumulative_launch_milestones.csv,Cumulative Launch Milestones,3,Date | Cumulative launched | Source
+05_satellite_count_timeline_original_compiled_co.csv,Satellite Count Timeline (original compiled column),5,Date | Working | Launched | Source
+06_speed_data_us_median_download_ookla_speedtest.csv,"Speed Data (US Median Download, Ookla Speedtest)",6,Period | Download (Mbps) | Upload (Mbps) | Latency (ms)
+07_satellite_generations.csv,Satellite Generations,5,Fact | Source
+08_market_footprint_countries_served.csv,Market Footprint (countries served),7,Date | Countries | Source
+09_starlink_financials_spacex_s_1_and_2026_quart.csv,Starlink Financials (SpaceX S-1 and 2026 quarterly filings),5,Period | Revenue | Operating income | Subscribers (period end) | ARPU ($/month)
+10_market_size.csv,Market Size,3,Figure | Source | How it is used
+11_next_generation_satellites_and_starship.csv,Next-Generation Satellites and Starship,8,Fact | Source
+12_competitor_amazon_leo_formerly_project_kuiper.csv,Competitor: Amazon Leo (formerly Project Kuiper),3,Fact | Source
+13_price_elasticity_of_broadband_demand.csv,Price Elasticity of Broadband Demand,4,Estimate | Context | Source
+14_additions_from_structure_testing_v2_mini_roll.csv,Additions from structure testing / V2 Mini rollout,4,Fact | Source
+15_additions_from_structure_testing_funding.csv,Additions from structure testing / Funding,3,Fact | Source
+16_additions_from_structure_testing_unmet_demand.csv,Additions from structure testing / Unmet demand (supports local congestion),1,Fact | Source
+17_additions_from_structure_testing_stress_test_.csv,Additions from structure testing / Stress-test anchors (citations to add in the final report),3,Anchor | Note

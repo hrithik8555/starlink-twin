@@ -1,0 +1,15 @@
+Parameter,Level,Value,Baseline P(congestion),Baseline FCF ($B),Optimised P(congestion),Optimised FCF ($B),Optimised still better
+Demand concentration,low,0.300,0.000,56.078,0.000,56.762,True
+Demand concentration,high,0.700,0.510,40.289,0.320,41.561,True
+Market size (M subscribers),low,30.000,0.000,37.250,0.000,38.460,True
+Market size (M subscribers),high,200.000,0.280,53.617,0.110,53.641,True
+Starship ramp start (month),low,72.000,0.140,48.229,0.030,49.043,True
+Starship ramp start (month),high,96.000,0.320,56.108,0.110,53.631,False
+V3 capacity (x V2 Mini),low,6.000,0.160,48.635,0.040,48.675,True
+V3 capacity (x V2 Mini),high,10.000,0.130,48.709,0.040,49.354,True
+Falcon rate 2027-28 (x 2026),low,0.400,0.320,50.622,0.160,50.556,True
+Falcon rate 2027-28 (x 2026),high,1.000,0.050,46.057,0.000,47.336,True
+Launch delay (months),low,1.000,0.160,49.831,0.050,50.531,True
+Launch delay (months),high,6.000,0.120,47.042,0.040,47.684,True
+Satellite lifetime (months),low,48.000,0.250,47.904,0.110,48.097,True
+Satellite lifetime (months),high,72.000,0.100,49.103,0.020,49.938,True

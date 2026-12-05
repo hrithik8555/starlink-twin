@@ -1,0 +1,41 @@
+Sea state,Policy,Runs,P(congestion episode),P(service collapse),Subscribers end median (M),Free cash flow median ($B),Free cash flow worst 5% ($B),Operating income median ($B)
+Calm,Build at full rate (baseline),300,0.130,0.000,29.157,47.753,34.827,55.393
+Calm,Lean planning,300,0.930,0.000,25.855,52.460,41.384,53.708
+Calm,Plan 30% spare capacity,300,0.690,0.000,27.040,51.533,39.583,54.229
+Calm,Gate sales at 90% of capacity,300,0.130,0.000,29.157,47.753,34.827,55.393
+Calm,Extra launch capacity +25%,300,0.060,0.000,29.538,45.548,32.791,55.040
+Calm,Reinvest 80% of cash flow,300,0.123,0.000,29.161,46.940,29.510,55.223
+Calm,Price +20%,300,0.047,0.000,26.138,57.796,42.559,65.435
+Calm,Price -30%,300,0.597,0.000,34.689,31.123,20.795,37.313
+Disruptor price war,Build at full rate (baseline),300,0.010,0.000,22.532,27.294,21.121,32.077
+Disruptor price war,Lean planning,300,0.927,0.000,20.023,34.590,27.241,32.796
+Disruptor price war,Plan 30% spare capacity,300,0.630,0.000,20.712,32.666,26.241,32.531
+Disruptor price war,Gate sales at 90% of capacity,300,0.010,0.000,22.532,27.294,21.121,32.077
+Disruptor price war,Extra launch capacity +25%,300,0.000,0.000,22.723,25.556,19.508,31.530
+Disruptor price war,Reinvest 80% of cash flow,300,0.010,0.000,22.549,25.288,16.501,31.767
+Disruptor price war,Price +20%,300,0.000,0.000,19.770,36.784,28.872,42.306
+Disruptor price war,Price -30%,300,0.450,0.000,28.678,12.753,9.338,13.657
+"Recession, 12 months",Build at full rate (baseline),300,0.007,0.000,24.349,36.747,28.058,42.867
+"Recession, 12 months",Lean planning,300,0.907,0.000,22.014,43.509,34.312,42.989
+"Recession, 12 months",Plan 30% spare capacity,300,0.600,0.000,22.844,41.933,33.773,42.985
+"Recession, 12 months",Gate sales at 90% of capacity,300,0.007,0.000,24.349,36.747,28.058,42.867
+"Recession, 12 months",Extra launch capacity +25%,300,0.000,0.000,24.511,34.909,27.160,42.320
+"Recession, 12 months",Reinvest 80% of cash flow,300,0.007,0.000,24.369,35.047,24.190,42.507
+"Recession, 12 months",Price +20%,300,0.000,0.000,21.768,44.928,35.419,51.435
+"Recession, 12 months",Price -30%,300,0.303,0.000,29.191,23.830,17.373,27.530
+Supply crunch,Build at full rate (baseline),300,0.990,0.000,30.389,64.491,49.322,66.922
+Supply crunch,Lean planning,300,1.000,0.113,24.078,59.552,49.915,58.077
+Supply crunch,Plan 30% spare capacity,300,1.000,0.000,25.741,60.110,48.394,60.238
+Supply crunch,Gate sales at 90% of capacity,300,0.740,0.000,25.858,53.586,47.115,55.889
+Supply crunch,Extra launch capacity +25%,300,0.957,0.000,31.873,63.903,47.542,68.329
+Supply crunch,Reinvest 80% of cash flow,300,0.990,0.000,30.389,64.525,49.323,66.963
+Supply crunch,Price +20%,300,0.963,0.000,28.468,77.246,60.216,80.051
+Supply crunch,Price -30%,300,1.000,0.013,32.795,41.460,29.296,43.851
+Perfect storm,Build at full rate (baseline),300,0.503,0.000,18.219,24.060,18.868,25.814
+Perfect storm,Lean planning,300,1.000,0.000,15.138,30.979,26.116,26.073
+Perfect storm,Plan 30% spare capacity,300,1.000,0.000,16.264,28.826,24.434,26.083
+Perfect storm,Gate sales at 90% of capacity,300,0.473,0.000,18.140,24.019,18.868,25.764
+Perfect storm,Extra launch capacity +25%,300,0.290,0.000,18.421,22.258,17.360,25.455
+Perfect storm,Reinvest 80% of cash flow,300,0.497,0.000,18.274,23.377,17.990,25.542
+Perfect storm,Price +20%,300,0.230,0.000,16.248,32.911,26.594,35.099
+Perfect storm,Price -30%,300,0.947,0.000,21.546,10.375,7.653,9.997

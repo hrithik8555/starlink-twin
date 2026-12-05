@@ -1,0 +1,86 @@
+{UTF-8}
+Satellites= INTEG (
+	Launches + First flight - Retirement,
+		1000)
+	~	satellites
+	~	Stock with a fixed-lifetime outflow and a one-off pulse.
+	|
+
+Launches=
+	Launch rate lookup(Time)
+	~	satellites/Month
+	~	Lookup driven by Time.
+	|
+
+Launch rate lookup(
+	[(0,0)-(100,300)],(6,80),(18,146),(30,160),(42,183),(54,250),(64,278))
+	~	satellites/Month
+	~	Historical Falcon launch rate.
+	|
+
+First flight=
+	26 * PULSE(68.9, TIME STEP) / TIME STEP
+	~	satellites/Month
+	~	26 V3 satellites on 28 Sep 2026, delivered in one time step.
+	|
+
+Retirement=
+	DELAY FIXED(Launches + First flight, Satellite lifetime, 1000 / Satellite lifetime)
+	~	satellites/Month
+	~	Each satellite retires one lifetime after launch.
+	|
+
+Satellite lifetime=
+	60
+	~	Month
+	~		|
+
+Demand mult=
+	1
+	~	Dmnl
+	~	Replaced by a time series from Python.
+	|
+
+Signups=
+	IF THEN ELSE(Time >= 60, 100 * Demand mult, 0)
+	~	subscribers/Month
+	~		|
+
+Subscribers= INTEG (
+	Signups,
+		0)
+	~	subscribers
+	~		|
+
+Seasonal=
+	1 + 0.12 * SIN(2 * 3.14159 * (Time - 9) / 12)
+	~	Dmnl
+	~		|
+
+Capped=
+	MIN(MAX(Seasonal, 0.95), 1.05)
+	~	Dmnl
+	~		|
+
+********************************************************
+	.Control
+********************************************************~
+		Simulation Control Parameters
+	|
+
+FINAL TIME  = 96
+	~	Month
+	~		|
+
+INITIAL TIME  = 0
+	~	Month
+	~		|
+
+SAVEPER  = 
+        TIME STEP
+	~	Month [0,?]
+	~		|
+
+TIME STEP  = 0.125
+	~	Month [0,?]
+	~		|

@@ -1,0 +1,81 @@
+Shock,Policy,Subscribers end (M),Lowest service quality,Months of congestion (quality < 0.9),Congestion episode (quality < 0.9 for 3+ months),Service collapse (quality < 0.6 for 3+ months),Peak churn (%/month),Operating income ($B),Free cash flow ($B),Lowest funding factor
+Calm,Build at full rate (baseline),30.8758,0.9556,0.0000,False,False,1.3000,57.4774,46.7730,1.0000
+Calm,Lean planning,30.1914,0.8758,2.8750,False,False,1.3000,60.1807,60.0505,1.0000
+Calm,Plan 30% spare capacity,30.2860,0.8789,2.6250,False,False,1.3000,59.8850,59.0492,1.0000
+Calm,Gate sales at 90% of capacity,30.8758,0.9556,0.0000,False,False,1.3000,57.4774,46.7730,1.0000
+Calm,Extra launch capacity +25%,30.9478,0.9556,0.0000,False,False,1.3000,56.6298,43.3494,0.8911
+Calm,Reinvest 80% of cash flow,30.8758,0.9556,0.0000,False,False,1.3000,57.4774,46.7730,1.0000
+Calm,Price +20%,27.7328,0.9556,0.0000,False,False,1.3000,68.3992,57.6947,1.0000
+Calm,Price -30%,37.8272,0.9233,0.0000,False,False,1.3000,39.4742,29.4316,0.6113
+Falcon grounded 3 months,Build at full rate (baseline),30.6876,0.9376,0.0000,False,False,1.3000,57.4600,47.4642,1.0000
+Falcon grounded 3 months,Lean planning,29.4067,0.8379,6.8750,True,False,1.3955,58.9820,59.5604,1.0000
+Falcon grounded 3 months,Plan 30% spare capacity,29.6972,0.8423,6.1250,True,False,1.3768,58.4893,57.4355,1.0000
+Falcon grounded 3 months,Gate sales at 90% of capacity,30.6876,0.9376,0.0000,False,False,1.3000,57.4600,47.4642,1.0000
+Falcon grounded 3 months,Extra launch capacity +25%,30.7886,0.9462,0.0000,False,False,1.3000,56.6661,44.0836,0.8911
+Falcon grounded 3 months,Reinvest 80% of cash flow,30.6876,0.9376,0.0000,False,False,1.3000,57.4600,47.4642,1.0000
+Falcon grounded 3 months,Price +20%,27.5948,0.9473,0.0000,False,False,1.3000,68.4241,58.4283,1.0000
+Falcon grounded 3 months,Price -30%,37.3886,0.8806,2.2500,False,False,1.3000,39.1612,29.7148,0.6113
+Starship never reaches cadence,Build at full rate (baseline),29.8408,0.9447,0.0000,False,False,1.3000,58.0069,54.5564,1.0000
+Starship never reaches cadence,Lean planning,24.1202,0.7922,26.0000,True,False,1.8117,54.1959,57.9724,1.0000
+Starship never reaches cadence,Plan 30% spare capacity,27.8914,0.8686,26.0000,True,False,1.3127,56.7340,56.3542,1.0000
+Starship never reaches cadence,Gate sales at 90% of capacity,29.8408,0.9447,0.0000,False,False,1.3000,58.0069,54.5564,1.0000
+Starship never reaches cadence,Extra launch capacity +25%,30.2268,0.9556,0.0000,False,False,1.3000,57.4794,51.4268,0.8911
+Starship never reaches cadence,Reinvest 80% of cash flow,29.8408,0.9447,0.0000,False,False,1.3000,58.0069,54.5564,1.0000
+Starship never reaches cadence,Price +20%,27.0359,0.9556,0.0000,False,False,1.3000,69.1227,65.6721,1.0000
+Starship never reaches cadence,Price -30%,35.4331,0.8901,14.3750,True,False,1.3156,39.2194,36.0380,0.6113
+"Solar storm, 10% of fleet lost",Build at full rate (baseline),30.8404,0.9556,0.0000,False,False,1.3000,58.0173,46.6895,1.0000
+"Solar storm, 10% of fleet lost",Lean planning,30.0822,0.8758,3.0000,False,False,1.3000,60.3700,59.8294,1.0000
+"Solar storm, 10% of fleet lost",Plan 30% spare capacity,30.2029,0.8789,2.6250,False,False,1.3000,60.1627,58.8678,1.0000
+"Solar storm, 10% of fleet lost",Gate sales at 90% of capacity,30.8404,0.9556,0.0000,False,False,1.3000,58.0173,46.6895,1.0000
+"Solar storm, 10% of fleet lost",Extra launch capacity +25%,30.9245,0.9556,0.0000,False,False,1.3000,57.2450,43.2933,0.8911
+"Solar storm, 10% of fleet lost",Reinvest 80% of cash flow,30.8404,0.9556,0.0000,False,False,1.3000,58.0173,46.6895,1.0000
+"Solar storm, 10% of fleet lost",Price +20%,27.7150,0.9556,0.0000,False,False,1.3000,68.9707,57.6429,1.0000
+"Solar storm, 10% of fleet lost",Price -30%,37.7242,0.9233,0.0000,False,False,1.3000,39.9155,29.2881,0.6113
+"Solar storm, 25% of fleet lost",Build at full rate (baseline),30.7542,0.9375,0.0000,False,False,1.3000,58.7566,46.4939,1.0000
+"Solar storm, 25% of fleet lost",Lean planning,29.7858,0.8397,4.8750,False,False,1.3771,60.3890,59.2329,1.0000
+"Solar storm, 25% of fleet lost",Plan 30% spare capacity,30.0098,0.8594,3.7500,False,False,1.3000,60.2915,58.0451,1.0000
+"Solar storm, 25% of fleet lost",Gate sales at 90% of capacity,30.7542,0.9375,0.0000,False,False,1.3000,58.7566,46.4939,1.0000
+"Solar storm, 25% of fleet lost",Extra launch capacity +25%,30.8515,0.9455,0.0000,False,False,1.3000,58.0828,43.1242,0.8911
+"Solar storm, 25% of fleet lost",Reinvest 80% of cash flow,30.7542,0.9375,0.0000,False,False,1.3000,58.7566,46.4939,1.0000
+"Solar storm, 25% of fleet lost",Price +20%,27.6549,0.9468,0.0000,False,False,1.3000,69.7367,57.4741,1.0000
+"Solar storm, 25% of fleet lost",Price -30%,37.4548,0.8732,1.1250,False,False,1.3000,40.4219,28.9247,0.6113
+"Demand surge, sign-ups x3 for 6 months",Build at full rate (baseline),40.5104,0.9450,0.0000,False,False,1.3000,82.3974,71.6930,1.0000
+"Demand surge, sign-ups x3 for 6 months",Lean planning,38.2778,0.8727,9.3750,True,False,1.3000,81.4060,81.2759,1.0000
+"Demand surge, sign-ups x3 for 6 months",Plan 30% spare capacity,38.9787,0.8789,6.6250,True,False,1.3000,81.7683,79.8635,1.0000
+"Demand surge, sign-ups x3 for 6 months",Gate sales at 90% of capacity,40.5104,0.9450,0.0000,False,False,1.3000,82.3974,71.6930,1.0000
+"Demand surge, sign-ups x3 for 6 months",Extra launch capacity +25%,40.7381,0.9532,0.0000,False,False,1.3000,81.9322,68.6348,0.8911
+"Demand surge, sign-ups x3 for 6 months",Reinvest 80% of cash flow,40.5104,0.9450,0.0000,False,False,1.3000,82.3974,71.6930,1.0000
+"Demand surge, sign-ups x3 for 6 months",Price +20%,36.7343,0.9556,0.0000,False,False,1.3000,95.9824,85.2780,1.0000
+"Demand surge, sign-ups x3 for 6 months",Price -30%,47.4936,0.8873,5.1250,True,False,1.3000,57.8463,47.5230,0.6113
+"Recession, 12 months",Build at full rate (baseline),25.2881,0.9556,0.0000,False,False,1.6484,44.1129,36.9945,0.4208
+"Recession, 12 months",Lean planning,24.8562,0.8758,2.7500,False,False,1.6484,46.0463,46.0681,0.8692
+"Recession, 12 months",Plan 30% spare capacity,24.8504,0.8789,3.2500,True,False,1.6484,45.6575,45.1665,0.4116
+"Recession, 12 months",Gate sales at 90% of capacity,25.2881,0.9556,0.0000,False,False,1.6484,44.1129,36.9945,0.4208
+"Recession, 12 months",Extra launch capacity +25%,25.3515,0.9556,0.0000,False,False,1.6484,43.5779,34.7273,0.3729
+"Recession, 12 months",Reinvest 80% of cash flow,25.3048,0.9556,0.0000,False,False,1.6484,43.5507,35.0112,0.6121
+"Recession, 12 months",Price +20%,22.7882,0.9556,0.0000,False,False,1.6484,53.4470,45.7630,0.5056
+"Recession, 12 months",Price -30%,30.8720,0.9233,0.0000,False,False,1.6484,28.8284,22.9703,0.2833
+Disruptor price war,Build at full rate (baseline),23.2648,0.9556,0.0000,False,False,2.0000,32.0405,22.7900,0.7782
+Disruptor price war,Lean planning,22.7653,0.8758,2.8750,False,False,2.0000,35.0874,34.9573,1.0000
+Disruptor price war,Plan 30% spare capacity,22.8181,0.8789,2.6250,False,False,2.0000,34.6777,33.8438,1.0000
+Disruptor price war,Gate sales at 90% of capacity,23.2648,0.9556,0.0000,False,False,2.0000,32.0405,22.7900,0.7782
+Disruptor price war,Extra launch capacity +25%,23.3196,0.9556,0.0000,False,False,2.0000,31.5629,21.6449,0.6905
+Disruptor price war,Reinvest 80% of cash flow,23.2649,0.9556,0.0000,False,False,2.0000,31.6358,20.9314,1.0000
+Disruptor price war,Price +20%,20.5008,0.9556,0.0000,False,False,2.0000,42.6513,31.9469,1.0000
+Disruptor price war,Price -30%,30.3298,0.9233,0.0000,False,False,2.0000,14.4396,11.9014,0.3562
+Supply crunch,Build at full rate (baseline),33.1536,0.7840,22.0000,True,False,1.6848,71.0230,66.0830,1.0000
+Supply crunch,Lean planning,26.4930,0.6246,26.0000,True,False,2.6935,61.2624,61.9711,1.0000
+Supply crunch,Plan 30% spare capacity,29.0300,0.6893,26.0000,True,False,2.2040,64.7075,62.1363,1.0000
+Supply crunch,Gate sales at 90% of capacity,30.1461,0.8559,17.0000,True,False,1.3198,60.9908,56.0509,1.0000
+Supply crunch,Extra launch capacity +25%,35.1310,0.8169,19.1250,True,False,1.5461,72.7792,65.1131,0.8911
+Supply crunch,Reinvest 80% of cash flow,33.1536,0.7840,22.0000,True,False,1.6848,71.0230,66.0830,1.0000
+Supply crunch,Price +20%,31.2272,0.8142,22.0000,True,False,1.5577,85.0951,80.1551,1.0000
+Supply crunch,Price -30%,36.2231,0.7102,22.6250,True,False,2.1281,46.8143,42.1992,0.6113
+Perfect storm,Build at full rate (baseline),18.7536,0.8771,2.5000,False,False,2.5000,26.4371,23.1050,0.4583
+Perfect storm,Lean planning,15.5792,0.7567,26.0000,True,False,3.1034,26.5693,31.2995,0.4593
+Perfect storm,Plan 30% spare capacity,17.3490,0.7605,15.1250,True,False,2.8000,26.8749,29.0670,0.4293
+Perfect storm,Gate sales at 90% of capacity,18.7097,0.8779,2.3750,False,False,2.5000,26.3659,23.0402,0.4563
+Perfect storm,Extra launch capacity +25%,18.9629,0.8942,1.2500,False,False,2.5000,26.0711,20.9100,0.3704
+Perfect storm,Reinvest 80% of cash flow,18.8641,0.8771,2.2500,False,False,2.5000,26.1583,21.9807,0.6679
+Perfect storm,Price +20%,16.8757,0.8951,1.2500,False,False,2.5000,35.9734,32.0263,0.6229
+Perfect storm,Price -30%,22.7204,0.8098,22.0000,True,False,2.7402,10.4222,10.2624,0.1595

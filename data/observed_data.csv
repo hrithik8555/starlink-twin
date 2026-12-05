@@ -1,0 +1,38 @@
+series,model_month,date,value,unit,use,source
+subscribers,0.0,2021-01,0.01,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,12.0,2022-01,0.145,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,17.0,2022-06,0.4,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,20.0,2022-09,0.5,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,23.0,2022-12,1.0,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,32.0,2023-09,2.0,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,36.0,2024-01,2.3,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,48.0,2025-01,4.4,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,51.0,2025-04,5.0,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,54.0,2025-07,6.0,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,60.0,2026-01,8.9,million,calibration,"SpaceX announcements (pre-2023), SpaceX S-1 (from end 2023)"
+subscribers,63.0,2026-04,10.3,million,holdout,SpaceX S-1 / 10-Q
+subscribers,66.0,2026-07,12.0,million,holdout,SpaceX S-1 / 10-Q
+satellites_in_orbit,11.5,2022-01,1900,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,23.5,2023-01,3500,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,35.5,2024-01,5000,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,47.5,2025-01,6906,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,57.6,2025-11,8680,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,59.5,2026-01,9400,satellites,calibration,Jonathan McDowell satellite catalogue
+satellites_in_orbit,62.7,2026-04,10087,satellites,holdout,Jonathan McDowell satellite catalogue
+satellites_in_orbit,68.9,2026-10,11000,satellites,holdout,Jonathan McDowell satellite catalogue
+median_download_speed_us,17.0,2022-06,62.53,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,20.0,2022-09,53.0,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,23.0,2022-12,53.95,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,32.0,2023-09,64.5,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,50.0,2025-03,104.71,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,57.0,2025-10,129.61,Mbps,calibration,Ookla Speedtest reports
+median_download_speed_us,59.0,2025-12,117.7,Mbps,calibration,Ookla Speedtest reports
+connectivity_revenue,30,2023 (full year),3.869,USD billion,calibration,SpaceX S-1
+connectivity_revenue,42,2024 (full year),7.599,USD billion,calibration,SpaceX S-1
+connectivity_revenue,54,2025 (full year),11.387,USD billion,calibration,SpaceX S-1
+operating_income,42,2024 (full year),2.01,USD billion,calibration,SpaceX S-1 (2024 derived from reported ~120% growth)
+operating_income,54,2025 (full year),4.423,USD billion,calibration,SpaceX S-1
+connectivity_revenue,60,2026 Q1,3.257,USD billion,holdout,SpaceX S-1 / 10-Q
+connectivity_revenue,63,2026 Q2,4.291,USD billion,holdout,SpaceX S-1 / 10-Q
+operating_income,60,2026 Q1,1.188,USD billion,holdout,SpaceX S-1 / 10-Q
+operating_income,63,2026 Q2,1.656,USD billion,holdout,SpaceX S-1 / 10-Q

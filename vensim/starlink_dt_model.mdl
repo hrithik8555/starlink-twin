@@ -1,0 +1,1573 @@
+{UTF-8}
+Falcon launch rate lookup(
+	[(0,0)-(100,300)],(6,80),(18,146),(30,160),(42,183),(54,250),(64,278))
+	~	satellites/Month
+	~	Derived from in-orbit counts and launch milestones (data_sources.md).
+	|
+
+Falcon projection start=
+	72
+	~	Month
+	~	Falcon factor applies from Jan 2027.
+	|
+
+Falcon factor=
+	1
+	~	Dmnl
+	~	2027-28 Falcon V2 rate relative to 2026. Monte Carlo: Uniform(0.4, 1.0).
+	|
+
+Launch capacity multiplier=
+	1
+	~	Dmnl
+	~	Policy lever: launch capacity investment (from Policy start).
+	|
+
+Policy start=
+	60
+	~	Month
+	~	Policies, shocks and random inputs act from this time (Jan 2026; earlier for counterfactuals).
+	|
+
+Falcon capacity=
+	Falcon launch rate lookup(Time) * IF THEN ELSE(Time >= Falcon projection start, Falcon factor, 1) * IF THEN ELSE(Time >= Policy start, Launch capacity multiplier, 1)
+	~	satellites/Month
+	~	
+	|
+
+Production=
+	Desired production * Funding factor
+	~	satellites/Month
+	~	Satellites ordered into production.
+	|
+
+Initial satellites in production=
+	250
+	~	satellites
+	~	Assumed.
+	|
+
+Launch delay=
+	3
+	~	Month
+	~	Assumed.
+	|
+
+Ready to launch=
+	DELAY FIXED(Production, Launch delay, Initial satellites in production / Launch delay)
+	~	satellites/Month
+	~	Satellites leaving production.
+	|
+
+Satellites in production= INTEG (
+	Production - Ready to launch,
+		Initial satellites in production)
+	~	satellites
+	~	
+	|
+
+Halt start=
+	999
+	~	Month
+	~	Launch halt (grounding) start; 999 = no halt.
+	|
+
+Halt end=
+	999
+	~	Month
+	~	Launch halt end.
+	|
+
+Halt active=
+	IF THEN ELSE(Time >= Halt start :AND: Time < Halt end, 1, 0)
+	~	Dmnl
+	~	
+	|
+
+Catch up share=
+	0.5
+	~	Dmnl
+	~	Backlog launched at up to this share of extra Falcon capacity after a halt. Assumed.
+	|
+
+To backlog=
+	Ready to launch * Halt active
+	~	satellites/Month
+	~	
+	|
+
+Backlog release=
+	(1 - Halt active) * MIN(Satellites awaiting launch / TIME STEP, Catch up share * Falcon capacity)
+	~	satellites/Month
+	~	
+	|
+
+Satellites awaiting launch= INTEG (
+	To backlog - Backlog release,
+		0)
+	~	satellites
+	~	Built during a halt, waiting to fly.
+	|
+
+Falcon reliability=
+	1
+	~	Dmnl
+	~	Share of Falcon batches that succeed. Monte Carlo: monthly series, per-batch success 0.997.
+	|
+
+Falcon reliability active=
+	IF THEN ELSE(Time >= Policy start, Falcon reliability, 1)
+	~	Dmnl
+	~	
+	|
+
+Falcon launches=
+	(Ready to launch * (1 - Halt active) + Backlog release) * Falcon reliability active
+	~	satellites/Month
+	~	
+	|
+
+Starship ramp start=
+	72
+	~	Month
+	~	Operational V3 cadence begins. Monte Carlo: Uniform(72, 96).
+	|
+
+Starship flights per year=
+	20
+	~	flights
+	~	Per year. Monte Carlo: Triangular(4, 20, 100).
+	|
+
+Months per year=
+	12
+	~	Month
+	~	
+	|
+
+Starship success=
+	0.85
+	~	Dmnl
+	~	Per-flight success. Monte Carlo: Uniform(0.70, 0.95).
+	|
+
+Satellites per Starship=
+	60
+	~	satellites/flights
+	~	Sourced: SpaceX.
+	|
+
+Starship scale=
+	1
+	~	Dmnl
+	~	Shock: 0 = Starship never reaches cadence.
+	|
+
+Starship input=
+	Starship flights per year / Months per year * Starship success * Satellites per Starship
+	~	satellites/Month
+	~	V3 satellites delivered per month. Monte Carlo replaces this with a random series.
+	|
+
+Starship attempts planned=
+	IF THEN ELSE(Time >= Starship ramp start, Starship input / Starship success * Starship scale, 0)
+	~	satellites/Month
+	~	Before funding and halts.
+	|
+
+Starship deliveries=
+	IF THEN ELSE(Time >= Starship ramp start, Starship input * Starship scale, 0) * Funding factor * (1 - Halt active)
+	~	satellites/Month
+	~	
+	|
+
+Starship attempts=
+	Starship attempts planned * Funding factor * (1 - Halt active)
+	~	satellites/Month
+	~	Includes failed flights, for capex.
+	|
+
+First Starship satellites=
+	26
+	~	satellites
+	~	Sourced: Flight 14.
+	|
+
+First flight time=
+	68.9
+	~	Month
+	~	28 Sep 2026.
+	|
+
+First flight=
+	First Starship satellites * PULSE(First flight time, TIME STEP) / TIME STEP
+	~	satellites/Month
+	~	
+	|
+
+Launches total=
+	Falcon launches + Starship deliveries + First flight
+	~	satellites/Month
+	~	
+	|
+
+Initial satellites in orbit=
+	1000
+	~	satellites
+	~	Sourced: approx. Jan 2021.
+	|
+
+Satellite lifetime=
+	60
+	~	Month
+	~	Sourced: -5 year design life.
+	|
+
+Fleet loss time=
+	999
+	~	Month
+	~	Shock: time of a fleet loss event (e.g. solar storm); 999 = none.
+	|
+
+Fleet loss share=
+	0
+	~	Dmnl
+	~	Shock: share of satellites in orbit lost.
+	|
+
+Fleet loss pulse=
+	PULSE(Fleet loss time, TIME STEP) / TIME STEP
+	~	1/Month
+	~	
+	|
+
+Fleet loss survival factor=
+	IF THEN ELSE(Time >= Fleet loss time :AND: Time < Fleet loss time + Satellite lifetime, 1 - Fleet loss share, 1)
+	~	Dmnl
+	~	Stops lost satellites from being retired a second time.
+	|
+
+Scheduled retirement=
+	DELAY FIXED(Launches total, Satellite lifetime, Initial satellites in orbit / Satellite lifetime)
+	~	satellites/Month
+	~	Launches from one lifetime ago. DELAY FIXED must stand alone in its equation in Vensim.
+	|
+
+Retirement=
+	Scheduled retirement * Fleet loss survival factor
+	~	satellites/Month
+	~	
+	|
+
+Fleet loss=
+	Satellites in orbit * Fleet loss share * Fleet loss pulse
+	~	satellites/Month
+	~	
+	|
+
+Satellites in orbit= INTEG (
+	Falcon launches + Starship deliveries + First flight - Retirement - Fleet loss,
+		Initial satellites in orbit)
+	~	satellites
+	~	
+	|
+
+V1 capacity per satellite=
+	718
+	~	subscribers/satellites
+	~	Derived from the 2022 congestion onset.
+	|
+
+V2 multiplier=
+	4
+	~	Dmnl
+	~	Sourced: SpaceX.
+	|
+
+V2 first launch=
+	25
+	~	Month
+	~	Sourced: 27 Feb 2023.
+	|
+
+V2 rollout complete=
+	58.944
+	~	Month
+	~	Estimated from Ookla speeds; consistent with documented rollout problems.
+	|
+
+V3 multiplier=
+	10
+	~	Dmnl
+	~	Sourced claim vs V2 Mini. Monte Carlo: Triangular(6, 10, 10).
+	|
+
+V2 share of new launches=
+	MIN(1, MAX(0, (Time - V2 first launch) / (V2 rollout complete - V2 first launch)))
+	~	Dmnl
+	~	
+	|
+
+Falcon satellite capacity=
+	V1 capacity per satellite * (1 + (V2 multiplier - 1) * V2 share of new launches)
+	~	subscribers/satellites
+	~	
+	|
+
+V3 satellite capacity=
+	V1 capacity per satellite * V2 multiplier * V3 multiplier
+	~	subscribers/satellites
+	~	
+	|
+
+Capacity added=
+	Falcon launches * Falcon satellite capacity + (Starship deliveries + First flight) * V3 satellite capacity
+	~	subscribers/Month
+	~	
+	|
+
+Scheduled capacity retirement=
+	DELAY FIXED(Capacity added, Satellite lifetime, Initial satellites in orbit * V1 capacity per satellite / Satellite lifetime)
+	~	subscribers/Month
+	~	Capacity added one lifetime ago.
+	|
+
+Capacity retired=
+	Scheduled capacity retirement * Fleet loss survival factor
+	~	subscribers/Month
+	~	
+	|
+
+Capacity loss=
+	Constellation capacity * Fleet loss share * Fleet loss pulse
+	~	subscribers/Month
+	~	
+	|
+
+Constellation capacity= INTEG (
+	Capacity added - Capacity retired - Capacity loss,
+		Initial satellites in orbit * V1 capacity per satellite)
+	~	subscribers
+	~	Subscribers servable at full footprint.
+	|
+
+Footprint lookup(
+	[(0,0)-(100,200)],(0,3),(6,12),(12,25),(17,32),(25,48),(57,150),(63,164))
+	~	countries
+	~	Sourced country counts.
+	|
+
+Footprint data end=
+	63
+	~	Month
+	~	
+	|
+
+Countries at data end=
+	164
+	~	countries
+	~	Sourced: S-1, Q1 2026.
+	|
+
+Extra countries=
+	10
+	~	countries
+	~	Added by end 2028. Monte Carlo: Uniform(0, 20).
+	|
+
+Countries served=
+	IF THEN ELSE(Time <= Footprint data end, Footprint lookup(Time), Countries at data end + Extra countries * MIN(1, (Time - Footprint data end) / (FINAL TIME - Footprint data end)))
+	~	countries
+	~	
+	|
+
+Reference footprint=
+	150
+	~	countries
+	~	Oct 2025 footprint.
+	|
+
+Usable share=
+	Countries served / Reference footprint
+	~	Dmnl
+	~	
+	|
+
+Effective capacity=
+	Constellation capacity * Usable share
+	~	subscribers
+	~	
+	|
+
+Market potential at reference footprint=
+	77459666.924
+	~	subscribers
+	~	Estimated (central of 30M-200M).
+	|
+
+Market potential=
+	Market potential at reference footprint * Usable share
+	~	subscribers
+	~	
+	|
+
+Initial subscribers=
+	10000
+	~	subscribers
+	~	Sourced: early 2021.
+	|
+
+Potential subscribers=
+	MAX(Market potential - Subscribers - Churned subscribers, 0)
+	~	subscribers
+	~	Churned subscribers leave the market.
+	|
+
+Innovation coefficient=
+	0.0026718781
+	~	1/Month
+	~	Estimated (Bass p).
+	|
+
+Imitation coefficient=
+	0.0520951675
+	~	1/Month
+	~	Estimated (Bass q).
+	|
+
+Seasonal amplitude=
+	0.12
+	~	Dmnl
+	~	Assumed.
+	|
+
+Seasonal phase=
+	9
+	~	Month
+	~	Assumed.
+	|
+
+Seasonal effect=
+	1 + Seasonal amplitude * SIN(2 * 3.14159265358979 * (Time - Seasonal phase) / Months per year)
+	~	Dmnl
+	~	
+	|
+
+Price change=
+	0
+	~	Dmnl
+	~	Policy lever: relative change to ARPU (e.g. -0.3).
+	|
+
+Price change active=
+	IF THEN ELSE(Time >= Policy start, Price change, 0)
+	~	Dmnl
+	~	
+	|
+
+Leo entry time=
+	72
+	~	Month
+	~	Amazon Leo consumer launch. Monte Carlo: Uniform(66, 78).
+	|
+
+Leo max diversion=
+	0.13
+	~	Dmnl
+	~	Share of new sign-ups diverted at full strength. Monte Carlo: Uniform(0.05, 0.21).
+	|
+
+Competitor ramp months=
+	0
+	~	Month
+	~	0 = ramp until end of run; otherwise months to full strength.
+	|
+
+Competitor ramp=
+	IF THEN ELSE(Competitor ramp months > 0, Competitor ramp months, MAX(FINAL TIME - Leo entry time, 0.000000001))
+	~	Month
+	~	
+	|
+
+Competitor strength=
+	IF THEN ELSE(Time >= Leo entry time, MIN(1, (Time - Leo entry time) / Competitor ramp), 0)
+	~	Dmnl
+	~	
+	|
+
+Leo diversion=
+	Leo max diversion * Competitor strength
+	~	Dmnl
+	~	
+	|
+
+Competitor price cut=
+	0
+	~	Dmnl
+	~	Shock: price cut forced by a price war.
+	|
+
+Competitor churn=
+	0.003
+	~	1/Month
+	~	Extra churn at full competitor strength. Monte Carlo: Uniform(0, 0.006).
+	|
+
+Effective price change=
+	Price change active - Competitor price cut * Competitor strength
+	~	Dmnl
+	~	
+	|
+
+Price elasticity=
+	0.6
+	~	Dmnl
+	~	Sourced range 0.4-1.0.
+	|
+
+Price effect=
+	(1 / (1 + Effective price change)) ^ Price elasticity
+	~	Dmnl
+	~	
+	|
+
+Demand mult=
+	1
+	~	Dmnl
+	~	Demand shock or noise series.
+	|
+
+Demand multiplier active=
+	IF THEN ELSE(Time >= Policy start, Demand mult, 1)
+	~	Dmnl
+	~	
+	|
+
+Minimum subscribers=
+	1
+	~	subscribers
+	~	Avoids division by zero.
+	|
+
+Capacity ratio=
+	Effective capacity / MAX(Subscribers, Minimum subscribers)
+	~	Dmnl
+	~	
+	|
+
+Demand concentration=
+	0.5
+	~	Dmnl
+	~	Spread of demand density across archetypes. Monte Carlo: Uniform(0.3, 0.7).
+	|
+
+Density 1=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (-1.2815515655446004))
+	~	Dmnl
+	~	Relative demand density, archetype 1.
+	|
+
+Density 2=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (-0.5244005127080407))
+	~	Dmnl
+	~	Relative demand density, archetype 2.
+	|
+
+Density 3=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (0))
+	~	Dmnl
+	~	Relative demand density, archetype 3.
+	|
+
+Density 4=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (0.5244005127080407))
+	~	Dmnl
+	~	Relative demand density, archetype 4.
+	|
+
+Density 5=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (1.2815515655446004))
+	~	Dmnl
+	~	Relative demand density, archetype 5.
+	|
+
+Local quality 1=
+	MIN(1, Capacity ratio / Density 1)
+	~	Dmnl
+	~	
+	|
+
+Local quality 2=
+	MIN(1, Capacity ratio / Density 2)
+	~	Dmnl
+	~	
+	|
+
+Local quality 3=
+	MIN(1, Capacity ratio / Density 3)
+	~	Dmnl
+	~	
+	|
+
+Local quality 4=
+	MIN(1, Capacity ratio / Density 4)
+	~	Dmnl
+	~	
+	|
+
+Local quality 5=
+	MIN(1, Capacity ratio / Density 5)
+	~	Dmnl
+	~	
+	|
+
+Service quality=
+	(Local quality 1 + Local quality 2 + Local quality 3 + Local quality 4 + Local quality 5) / 5
+	~	Dmnl
+	~	User-average quality.
+	|
+
+Quality threshold=
+	0.6
+	~	Dmnl
+	~	Assumed.
+	|
+
+Churn excess 1=
+	MAX(0, (Quality threshold - Local quality 1) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 2=
+	MAX(0, (Quality threshold - Local quality 2) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 3=
+	MAX(0, (Quality threshold - Local quality 3) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 4=
+	MAX(0, (Quality threshold - Local quality 4) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 5=
+	MAX(0, (Quality threshold - Local quality 5) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Base churn=
+	0.01
+	~	1/Month
+	~	Assumed.
+	|
+
+Max churn=
+	0.12
+	~	1/Month
+	~	Assumed.
+	|
+
+Quality churn=
+	(Max churn - Base churn) * (Churn excess 1 + Churn excess 2 + Churn excess 3 + Churn excess 4 + Churn excess 5) / 5
+	~	1/Month
+	~	
+	|
+
+Churn mult=
+	1
+	~	Dmnl
+	~	Shock series on base churn.
+	|
+
+Churn multiplier active=
+	IF THEN ELSE(Time >= Policy start, Churn mult, 1)
+	~	Dmnl
+	~	
+	|
+
+Churn fraction=
+	Base churn * Churn multiplier active + Quality churn + Competitor churn * Competitor strength
+	~	1/Month
+	~	
+	|
+
+Gating on=
+	0
+	~	Dmnl
+	~	Policy lever: 1 = gate sales.
+	|
+
+Subscriber cap=
+	0.9
+	~	Dmnl
+	~	Share of effective capacity the operator will sell.
+	|
+
+Gate softness=
+	0.1
+	~	Dmnl
+	~	Assumed.
+	|
+
+Sales limit=
+	Subscriber cap * Effective capacity
+	~	subscribers
+	~	
+	|
+
+Sales gate=
+	IF THEN ELSE(Gating on = 1 :AND: Time >= Policy start, MAX(0, MIN(1, (Sales limit - Subscribers) / (Gate softness * Sales limit))), 1)
+	~	Dmnl
+	~	
+	|
+
+Quality signal floor=
+	0.2
+	~	Dmnl
+	~	Poor service never stops sign-ups entirely.
+	|
+
+Adoption=
+	Potential subscribers * (Innovation coefficient + Imitation coefficient * Subscribers / Market potential) * Price effect * MAX(Quality signal floor, Service quality) * Seasonal effect * Demand multiplier active * (1 - Leo diversion) * Sales gate
+	~	subscribers/Month
+	~	Bass diffusion.
+	|
+
+Churn=
+	Subscribers * Churn fraction
+	~	subscribers/Month
+	~	
+	|
+
+Subscribers= INTEG (
+	Adoption - Churn,
+		Initial subscribers)
+	~	subscribers
+	~	
+	|
+
+Churned subscribers= INTEG (
+	Churn,
+		0)
+	~	subscribers
+	~	
+	|
+
+Speed reference=
+	62.5
+	~	Mbps
+	~	Sourced: Ookla US median at congestion onset.
+	|
+
+Modelled speed=
+	Speed reference * Capacity ratio
+	~	Mbps
+	~	
+	|
+
+ARPU lookup(
+	[(0,0)-(100,120)],(0,99),(29.5,99),(41.5,91),(49,86),(52,85),(57,76),(61,66),(64,66))
+	~	USD/(subscribers*Month)
+	~	Sourced: S-1.
+	|
+
+ARPU mult=
+	1
+	~	Dmnl
+	~	Shock series on ARPU.
+	|
+
+ARPU multiplier active=
+	IF THEN ELSE(Time >= Policy start, ARPU mult, 1)
+	~	Dmnl
+	~	
+	|
+
+ARPU=
+	ARPU lookup(Time) * (1 + Effective price change) * ARPU multiplier active
+	~	USD/(subscribers*Month)
+	~	
+	|
+
+Revenue multiplier=
+	1.93756217
+	~	Dmnl
+	~	Derived: total revenue / subscription revenue, 2023-25.
+	|
+
+Revenue=
+	Subscribers * ARPU * Revenue multiplier
+	~	USD/Month
+	~	
+	|
+
+Fixed operating cost=
+	258666267.72
+	~	USD/Month
+	~	Derived from S-1 (2024-25).
+	|
+
+Variable cost per subscriber=
+	16.4892136387
+	~	USD/(subscribers*Month)
+	~	Derived from S-1 (2024-25).
+	|
+
+Cash operating cost=
+	Fixed operating cost + Variable cost per subscriber * Subscribers
+	~	USD/Month
+	~	
+	|
+
+Operating cash flow=
+	Revenue - Cash operating cost
+	~	USD/Month
+	~	
+	|
+
+Capex per satellite=
+	1509266.153
+	~	USD/satellites
+	~	Derived: 2025 capex / satellites launched.
+	|
+
+V3 capex ratio=
+	2.5
+	~	Dmnl
+	~	Assumed.
+	|
+
+Capex=
+	Production * Capex per satellite + Starship attempts * Capex per satellite * V3 capex ratio
+	~	USD/Month
+	~	
+	|
+
+Scheduled capital retirement=
+	DELAY FIXED(Capex, Satellite lifetime, Initial satellites in orbit * Capex per satellite / Satellite lifetime)
+	~	USD/Month
+	~	Capex from one lifetime ago.
+	|
+
+Capital retired=
+	Scheduled capital retirement * Fleet loss survival factor
+	~	USD/Month
+	~	
+	|
+
+Capital loss=
+	Capital in service * Fleet loss share * Fleet loss pulse
+	~	USD/Month
+	~	
+	|
+
+Capital in service= INTEG (
+	Capex - Capital retired - Capital loss,
+		Initial satellites in orbit * Capex per satellite)
+	~	USD
+	~	
+	|
+
+Depreciation=
+	Capital in service / Satellite lifetime
+	~	USD/Month
+	~	
+	|
+
+Operating cost=
+	Depreciation + Cash operating cost
+	~	USD/Month
+	~	
+	|
+
+Operating income=
+	Revenue - Operating cost
+	~	USD/Month
+	~	
+	|
+
+Cumulative operating income= INTEG (
+	Operating income,
+		0)
+	~	USD
+	~	KPI.
+	|
+
+Cumulative free cash flow= INTEG (
+	Operating cash flow - Capex,
+		0)
+	~	USD
+	~	KPI for the If-What optimisation.
+	|
+
+Build at full rate=
+	1
+	~	Dmnl
+	~	Policy lever: 1 = build at full launch capacity (baseline); 0 = plan from demand.
+	|
+
+Planning headroom=
+	1.3
+	~	Dmnl
+	~	Policy lever: spare capacity planned for, used when Build at full rate = 0.
+	|
+
+Adjustment fraction=
+	0.3
+	~	1/Month
+	~	Assumed.
+	|
+
+Minimum satellites=
+	1
+	~	satellites
+	~	Avoids division by zero.
+	|
+
+Minimum capacity per satellite=
+	0.000000001
+	~	subscribers/satellites
+	~	Avoids division by zero.
+	|
+
+Average capacity per satellite=
+	Constellation capacity / MAX(Satellites in orbit, Minimum satellites)
+	~	subscribers/satellites
+	~	
+	|
+
+Satellites required=
+	Subscribers * Planning headroom / MAX(Average capacity per satellite * Usable share, Minimum capacity per satellite)
+	~	satellites
+	~	
+	|
+
+Planned production=
+	(Satellites required - Satellites in orbit) * Adjustment fraction + Satellites in orbit / Satellite lifetime
+	~	satellites/Month
+	~	
+	|
+
+Planning active=
+	IF THEN ELSE(Build at full rate = 0 :AND: Time >= Policy start, 1, 0)
+	~	Dmnl
+	~	
+	|
+
+Desired production=
+	IF THEN ELSE(Planning active = 1, MIN(MAX(Planned production, 0), Falcon capacity), Falcon capacity)
+	~	satellites/Month
+	~	
+	|
+
+Funding on=
+	1
+	~	Dmnl
+	~	1 = capex limited by cash flow from Funding start.
+	|
+
+Funding start=
+	60
+	~	Month
+	~	
+	|
+
+Reinvestment share=
+	0.55
+	~	Dmnl
+	~	Derived 0.46-0.60. Policy lever.
+	|
+
+Reinvest mult=
+	1
+	~	Dmnl
+	~	Shock series: share of cash diverted (recession).
+	|
+
+External funding=
+	0
+	~	USD/Month
+	~	Assumed.
+	|
+
+Minimum capex=
+	0.000000001
+	~	USD/Month
+	~	Avoids division by zero.
+	|
+
+Capex needed=
+	Desired production * Capex per satellite + Starship attempts planned * Capex per satellite * V3 capex ratio
+	~	USD/Month
+	~	
+	|
+
+Funds available=
+	Reinvestment share * Reinvest mult * MAX(0, Operating cash flow) + External funding
+	~	USD/Month
+	~	
+	|
+
+Funding factor=
+	IF THEN ELSE(Funding on = 1 :AND: Time >= Funding start :AND: Capex needed > 0, MIN(1, Funds available / MAX(Capex needed, Minimum capex)), 1)
+	~	Dmnl
+	~	
+	|
+
+********************************************************
+	.Control
+********************************************************~
+		Simulation Control Parameters
+	|
+
+FINAL TIME  = 96
+	~	Month
+	~	Dec 2028 (t = 0 is Jan 2021).
+	|
+
+INITIAL TIME  = 0
+	~	Month
+	~	Jan 2021.
+	|
+
+SAVEPER  = 
+        TIME STEP
+	~	Month [0,?]
+	~	
+	|
+
+TIME STEP  = 0.125
+	~	Month [0,?]
+	~	Verified converged (under 1% change at 0.0625).
+	|
+
+\\\---/// Sketch information - do not modify anything except names
+V300  Do not put anything below this section - it will be ignored
+*Satellites and capacity
+$192-192-192,0,Times New Roman|12||0-0-0|0-0-0|0-0-255|-1--1--1|-1--1--1|96,96,100,0
+10,1,Satellites in production,330,190,48,24,3,3,0,0,0,0,0,0
+10,2,Satellites awaiting launch,330,430,48,24,3,3,0,0,0,0,0,0
+10,3,Satellites in orbit,1140,330,48,120,3,3,0,0,0,0,0,0
+10,4,Constellation capacity,1140,820,48,60,3,3,0,0,0,0,0,0
+12,5,48,20,190,10,8,0,3,0,0,-1,0,0,0
+12,6,48,650,190,10,8,0,3,0,0,-1,0,0,0
+12,7,48,20,430,10,8,0,3,0,0,-1,0,0,0
+12,8,48,650,430,10,8,0,3,0,0,-1,0,0,0
+12,9,48,790,330,10,8,0,3,0,0,-1,0,0,0
+12,10,48,790,430,10,8,0,3,0,0,-1,0,0,0
+12,11,48,790,230,10,8,0,3,0,0,-1,0,0,0
+12,12,48,1500,280,10,8,0,3,0,0,-1,0,0,0
+12,13,48,1500,390,10,8,0,3,0,0,-1,0,0,0
+12,14,48,790,820,10,8,0,3,0,0,-1,0,0,0
+12,15,48,1500,790,10,8,0,3,0,0,-1,0,0,0
+12,16,48,1500,860,10,8,0,3,0,0,-1,0,0,0
+11,17,48,150,190,6,8,34,3,0,0,1,0,0,0
+10,18,Production,150,214,33,11,40,3,0,0,-1,0,0,0
+11,19,48,520,190,6,8,34,3,0,0,1,0,0,0
+10,20,Ready to launch,520,214,50,11,40,3,0,0,-1,0,0,0
+11,21,48,150,430,6,8,34,3,0,0,1,0,0,0
+10,22,To backlog,150,454,33,11,40,3,0,0,-1,0,0,0
+11,23,48,520,430,6,8,34,3,0,0,1,0,0,0
+10,24,Backlog release,520,454,50,11,40,3,0,0,-1,0,0,0
+11,25,48,920,230,6,8,34,3,0,0,1,0,0,0
+10,26,First flight,920,254,40,11,40,3,0,0,-1,0,0,0
+11,27,48,920,330,6,8,34,3,0,0,1,0,0,0
+10,28,Falcon launches,920,354,50,11,40,3,0,0,-1,0,0,0
+11,29,48,920,430,6,8,34,3,0,0,1,0,0,0
+10,30,Starship deliveries,920,454,63,11,40,3,0,0,-1,0,0,0
+11,31,48,1370,280,6,8,34,3,0,0,1,0,0,0
+10,32,Retirement,1370,304,33,11,40,3,0,0,-1,0,0,0
+11,33,48,1370,390,6,8,34,3,0,0,1,0,0,0
+10,34,Fleet loss,1370,414,33,11,40,3,0,0,-1,0,0,0
+11,35,48,920,820,6,8,34,3,0,0,1,0,0,0
+10,36,Capacity added,920,844,46,11,40,3,0,0,-1,0,0,0
+11,37,48,1370,790,6,8,34,3,0,0,1,0,0,0
+10,38,Capacity retired,1370,814,53,11,40,3,0,0,-1,0,0,0
+11,39,48,1370,860,6,8,34,3,0,0,1,0,0,0
+10,40,Capacity loss,1370,884,43,11,40,3,0,0,-1,0,0,0
+10,41,Falcon launch rate lookup,233,784,82,11,8,3,0,0,0,0,0,0
+10,42,Falcon projection start,323,826,76,11,8,3,0,0,0,0,0,0
+10,43,Falcon factor,188,649,43,11,8,3,0,0,0,0,0,0
+10,44,Launch capacity multiplier,176,737,86,11,8,3,0,0,0,0,0,0
+10,45,Policy start,456,639,40,11,8,3,0,0,0,0,0,0
+10,46,Falcon capacity,319,677,50,11,8,3,0,0,0,0,0,0
+10,47,Initial satellites in production,425,97,106,11,8,3,0,0,0,0,0,0
+10,48,Launch delay,418,255,40,11,8,3,0,0,0,0,0,0
+10,49,Halt start,558,504,33,11,8,3,0,0,0,0,0,0
+10,50,Halt end,623,251,26,11,8,3,0,0,0,0,0,0
+10,51,Halt active,615,393,36,11,8,3,0,0,0,0,0,0
+10,52,Catch up share,408,532,46,11,8,3,0,0,0,0,0,0
+10,53,Falcon reliability,573,635,59,11,8,3,0,0,0,0,0,0
+10,54,Falcon reliability active,651,544,82,11,8,3,0,0,0,0,0,0
+10,55,Starship ramp start,840,522,63,11,8,3,0,0,0,0,0,0
+10,56,Starship flights per year,645,799,82,11,8,3,0,0,0,0,0,0
+10,57,Months per year,630,709,50,11,8,3,0,0,0,0,0,0
+10,58,Starship success,782,586,53,11,8,3,0,0,0,0,0,0
+10,59,Satellites per Starship,715,757,76,11,8,3,0,0,0,0,0,0
+10,60,Starship scale,798,390,46,11,8,3,0,0,0,0,0,0
+10,61,Starship input,740,641,46,11,8,3,0,0,0,0,0,0
+10,62,Starship attempts planned,739,480,82,11,8,3,0,0,0,0,0,0
+10,63,Starship attempts,683,303,56,11,8,3,0,0,0,0,0,0
+10,64,First Starship satellites,969,79,82,11,8,3,0,0,0,0,0,0
+10,65,First flight time,870,121,56,11,8,3,0,0,0,0,0,0
+10,66,Launches total,1028,305,46,11,8,3,0,0,0,0,0,0
+10,67,Initial satellites in orbit,1185,578,89,11,8,3,0,0,0,0,0,0
+10,68,Satellite lifetime,1296,620,59,11,8,3,0,0,0,0,0,0
+10,69,Fleet loss time,1573,579,50,11,8,3,0,0,0,0,0,0
+10,70,Fleet loss share,1376,660,53,11,8,3,0,0,0,0,0,0
+10,71,Fleet loss pulse,1500,651,53,11,8,3,0,0,0,0,0,0
+10,72,Fleet loss survival factor,1420,561,86,11,8,3,0,0,0,0,0,0
+10,73,Scheduled retirement,1249,481,66,11,8,3,0,0,0,0,0,0
+10,74,V1 capacity per satellite,1036,910,82,11,8,3,0,0,0,0,0,0
+10,75,V2 multiplier,888,1070,43,11,8,3,0,0,0,0,0,0
+10,76,V2 first launch,593,1070,50,11,8,3,0,0,0,0,0,0
+10,77,V2 rollout complete,522,1029,63,11,8,3,0,0,0,0,0,0
+10,78,V3 multiplier,1084,1070,43,11,8,3,0,0,0,0,0,0
+10,79,V2 share of new launches,682,1029,79,11,8,3,0,0,0,0,0,0
+10,80,Falcon satellite capacity,868,985,82,11,8,3,0,0,0,0,0,0
+10,81,V3 satellite capacity,985,1027,69,11,8,3,0,0,0,0,0,0
+10,82,Scheduled capacity retirement,1166,730,96,11,8,3,0,0,0,0,0,0
+10,83,Footprint lookup,931,695,53,11,8,3,0,0,0,0,0,0
+10,84,Footprint data end,959,592,59,11,8,3,0,0,0,0,0,0
+10,85,Countries at data end,1076,537,69,11,8,3,0,0,0,0,0,0
+10,86,Extra countries,1145,651,50,11,8,3,0,0,0,0,0,0
+10,87,Countries served,1025,653,53,11,8,3,0,0,0,0,0,0
+10,88,Reference footprint,872,774,63,11,8,3,0,0,0,0,0,0
+10,89,Usable share,991,798,40,11,8,3,0,0,0,0,0,0
+10,90,Effective capacity,1115,972,59,11,8,3,0,0,0,0,0,0
+10,91,Desired production,90,92,59,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,92,Funding factor,546,317,46,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+1,93,17,1,4,0,0,22,0,0,0,-1--1--1,,1|(282,190)|
+1,94,17,5,100,0,0,22,0,0,0,-1--1--1,,1|(20,190)|
+1,95,19,6,4,0,0,22,0,0,0,-1--1--1,,1|(650,190)|
+1,96,19,1,100,0,0,22,0,0,0,-1--1--1,,1|(378,190)|
+1,97,21,2,4,0,0,22,0,0,0,-1--1--1,,1|(282,430)|
+1,98,21,7,100,0,0,22,0,0,0,-1--1--1,,1|(20,430)|
+1,99,23,8,4,0,0,22,0,0,0,-1--1--1,,1|(650,430)|
+1,100,23,2,100,0,0,22,0,0,0,-1--1--1,,1|(378,430)|
+1,101,27,3,4,0,0,22,0,0,0,-1--1--1,,1|(1092,330)|
+1,102,27,9,100,0,0,22,0,0,0,-1--1--1,,1|(790,330)|
+1,103,29,3,4,0,0,22,0,0,0,-1--1--1,,1|(1092,430)|
+1,104,29,10,100,0,0,22,0,0,0,-1--1--1,,1|(790,430)|
+1,105,25,3,4,0,0,22,0,0,0,-1--1--1,,1|(1092,230)|
+1,106,25,11,100,0,0,22,0,0,0,-1--1--1,,1|(790,230)|
+1,107,31,12,4,0,0,22,0,0,0,-1--1--1,,1|(1500,280)|
+1,108,31,3,100,0,0,22,0,0,0,-1--1--1,,1|(1188,280)|
+1,109,33,13,4,0,0,22,0,0,0,-1--1--1,,1|(1500,390)|
+1,110,33,3,100,0,0,22,0,0,0,-1--1--1,,1|(1188,390)|
+1,111,35,4,4,0,0,22,0,0,0,-1--1--1,,1|(1092,820)|
+1,112,35,14,100,0,0,22,0,0,0,-1--1--1,,1|(790,820)|
+1,113,37,15,4,0,0,22,0,0,0,-1--1--1,,1|(1500,790)|
+1,114,37,4,100,0,0,22,0,0,0,-1--1--1,,1|(1188,790)|
+1,115,39,16,4,0,0,22,0,0,0,-1--1--1,,1|(1500,860)|
+1,116,39,4,100,0,0,22,0,0,0,-1--1--1,,1|(1188,860)|
+1,117,44,46,0,0,0,0,0,128,0,-1--1--1,,1|(247,707)|
+1,118,41,46,0,0,0,0,0,128,0,-1--1--1,,1|(276,731)|
+1,119,42,46,0,0,0,0,0,128,0,-1--1--1,,1|(321,752)|
+1,120,43,46,0,0,0,0,0,128,0,-1--1--1,,1|(253,663)|
+1,121,45,46,0,0,0,0,0,128,0,-1--1--1,,1|(387,658)|
+1,122,91,18,0,0,0,0,0,128,0,-1--1--1,,1|(120,153)|
+1,123,92,18,0,0,0,0,0,128,0,-1--1--1,,1|(348,265)|
+1,124,47,20,0,0,0,0,0,128,0,-1--1--1,,1|(472,156)|
+1,125,48,20,0,0,0,0,0,128,0,-1--1--1,,1|(469,235)|
+1,126,18,20,0,0,0,0,0,128,0,-1--1--1,,1|(335,214)|
+1,127,47,1,0,0,0,0,0,128,0,-1--1--1,,1|(377,144)|
+1,128,49,51,0,0,0,0,0,128,0,-1--1--1,,1|(587,448)|
+1,129,50,51,0,0,0,0,0,128,0,-1--1--1,,1|(619,322)|
+1,130,20,22,0,0,0,0,0,128,0,-1--1--1,,1|(335,334)|
+1,131,51,22,0,0,0,0,0,128,0,-1--1--1,,1|(382,423)|
+1,132,2,24,0,0,0,0,0,128,0,-1--1--1,,1|(425,442)|
+1,133,46,24,0,0,0,0,0,128,0,-1--1--1,,1|(419,565)|
+1,134,52,24,0,0,0,0,0,128,0,-1--1--1,,1|(464,493)|
+1,135,51,24,0,0,0,0,0,128,0,-1--1--1,,1|(567,423)|
+1,136,53,54,0,0,0,0,0,128,0,-1--1--1,,1|(612,590)|
+1,137,45,54,0,0,0,0,0,128,0,-1--1--1,,1|(553,592)|
+1,138,54,28,0,0,0,0,0,128,0,-1--1--1,,1|(785,449)|
+1,139,20,28,0,0,0,0,0,128,0,-1--1--1,,1|(720,284)|
+1,140,24,28,0,0,0,0,0,128,0,-1--1--1,,1|(720,404)|
+1,141,51,28,0,0,0,0,0,128,0,-1--1--1,,1|(767,373)|
+1,142,56,61,0,0,0,0,0,128,0,-1--1--1,,1|(692,720)|
+1,143,59,61,0,0,0,0,0,128,0,-1--1--1,,1|(727,699)|
+1,144,58,61,0,0,0,0,0,128,0,-1--1--1,,1|(761,614)|
+1,145,57,61,0,0,0,0,0,128,0,-1--1--1,,1|(685,675)|
+1,146,55,62,0,0,0,0,0,128,0,-1--1--1,,1|(789,501)|
+1,147,58,62,0,0,0,0,0,128,0,-1--1--1,,1|(760,533)|
+1,148,60,62,0,0,0,0,0,128,0,-1--1--1,,1|(768,435)|
+1,149,61,62,0,0,0,0,0,128,0,-1--1--1,,1|(739,561)|
+1,150,55,30,0,0,0,0,0,128,0,-1--1--1,,1|(880,488)|
+1,151,60,30,0,0,0,0,0,128,0,-1--1--1,,1|(859,422)|
+1,152,61,30,0,0,0,0,0,128,0,-1--1--1,,1|(830,547)|
+1,153,92,30,0,0,0,0,0,128,0,-1--1--1,,1|(733,385)|
+1,154,51,30,0,0,0,0,0,128,0,-1--1--1,,1|(767,423)|
+1,155,62,63,0,0,0,0,0,128,0,-1--1--1,,1|(711,392)|
+1,156,92,63,0,0,0,0,0,128,0,-1--1--1,,1|(615,310)|
+1,157,51,63,0,0,0,0,0,128,0,-1--1--1,,1|(649,348)|
+1,158,64,26,0,0,0,0,0,128,0,-1--1--1,,1|(945,167)|
+1,159,65,26,0,0,0,0,0,128,0,-1--1--1,,1|(895,188)|
+1,160,30,66,0,0,0,0,0,128,0,-1--1--1,,1|(974,380)|
+1,161,28,66,0,0,0,0,0,128,0,-1--1--1,,1|(974,330)|
+1,162,26,66,0,0,0,0,0,128,0,-1--1--1,,1|(974,280)|
+1,163,69,71,0,0,0,0,0,128,0,-1--1--1,,1|(1537,615)|
+1,164,68,72,0,0,0,0,0,128,0,-1--1--1,,1|(1358,590)|
+1,165,70,72,0,0,0,0,0,128,0,-1--1--1,,1|(1398,611)|
+1,166,69,72,0,0,0,0,0,128,0,-1--1--1,,1|(1496,570)|
+1,167,67,73,0,0,0,0,0,128,0,-1--1--1,,1|(1217,529)|
+1,168,68,73,0,0,0,0,0,128,0,-1--1--1,,1|(1272,550)|
+1,169,66,73,0,0,0,0,0,128,0,-1--1--1,,1|(1138,393)|
+1,170,72,32,0,0,0,0,0,128,0,-1--1--1,,1|(1395,432)|
+1,171,73,32,0,0,0,0,0,128,0,-1--1--1,,1|(1309,392)|
+1,172,3,34,0,0,0,0,0,128,0,-1--1--1,,1|(1255,372)|
+1,173,70,34,0,0,0,0,0,128,0,-1--1--1,,1|(1373,537)|
+1,174,71,34,0,0,0,0,0,128,0,-1--1--1,,1|(1435,532)|
+1,175,67,3,0,0,0,0,0,128,0,-1--1--1,,1|(1162,454)|
+1,176,77,79,0,0,0,0,0,128,0,-1--1--1,,1|(602,1029)|
+1,177,76,79,0,0,0,0,0,128,0,-1--1--1,,1|(637,1050)|
+1,178,74,80,0,0,0,0,0,128,0,-1--1--1,,1|(952,948)|
+1,179,79,80,0,0,0,0,0,128,0,-1--1--1,,1|(775,1007)|
+1,180,75,80,0,0,0,0,0,128,0,-1--1--1,,1|(878,1027)|
+1,181,74,81,0,0,0,0,0,128,0,-1--1--1,,1|(1010,969)|
+1,182,75,81,0,0,0,0,0,128,0,-1--1--1,,1|(937,1048)|
+1,183,78,81,0,0,0,0,0,128,0,-1--1--1,,1|(1035,1048)|
+1,184,80,36,0,0,0,0,0,128,0,-1--1--1,,1|(894,914)|
+1,185,81,36,0,0,0,0,0,128,0,-1--1--1,,1|(952,935)|
+1,186,30,36,0,0,0,0,0,128,0,-1--1--1,,1|(920,649)|
+1,187,28,36,0,0,0,0,0,128,0,-1--1--1,,1|(920,599)|
+1,188,26,36,0,0,0,0,0,128,0,-1--1--1,,1|(920,549)|
+1,189,67,82,0,0,0,0,0,128,0,-1--1--1,,1|(1175,654)|
+1,190,74,82,0,0,0,0,0,128,0,-1--1--1,,1|(1101,820)|
+1,191,68,82,0,0,0,0,0,128,0,-1--1--1,,1|(1231,675)|
+1,192,36,82,0,0,0,0,0,128,0,-1--1--1,,1|(1043,787)|
+1,193,82,38,0,0,0,0,0,128,0,-1--1--1,,1|(1268,772)|
+1,194,72,38,0,0,0,0,0,128,0,-1--1--1,,1|(1395,687)|
+1,195,4,40,0,0,0,0,0,128,0,-1--1--1,,1|(1255,852)|
+1,196,70,40,0,0,0,0,0,128,0,-1--1--1,,1|(1373,772)|
+1,197,71,40,0,0,0,0,0,128,0,-1--1--1,,1|(1435,767)|
+1,198,67,4,0,0,0,0,0,128,0,-1--1--1,,1|(1162,699)|
+1,199,74,4,0,0,0,0,0,128,0,-1--1--1,,1|(1088,865)|
+1,200,85,87,0,0,0,0,0,128,0,-1--1--1,,1|(1050,595)|
+1,201,84,87,0,0,0,0,0,128,0,-1--1--1,,1|(992,623)|
+1,202,83,87,0,0,0,0,0,128,0,-1--1--1,,1|(978,674)|
+1,203,86,87,0,0,0,0,0,128,0,-1--1--1,,1|(1085,652)|
+1,204,88,89,0,0,0,0,0,128,0,-1--1--1,,1|(931,786)|
+1,205,87,89,0,0,0,0,0,128,0,-1--1--1,,1|(1008,725)|
+1,206,4,90,0,0,0,0,0,128,0,-1--1--1,,1|(1127,896)|
+1,207,89,90,0,0,0,0,0,128,0,-1--1--1,,1|(1053,885)|
+\\\---/// Sketch information - do not modify anything except names
+V300  Do not put anything below this section - it will be ignored
+*Demand and service quality
+$192-192-192,0,Times New Roman|12||0-0-0|0-0-0|0-0-255|-1--1--1|-1--1--1|96,96,100,0
+10,1,Subscribers,820,420,48,24,3,3,0,0,0,0,0,0
+10,2,Churned subscribers,1300,420,48,24,3,3,0,0,0,0,0,0
+12,3,48,470,420,10,8,0,3,0,0,-1,0,0,0
+11,4,48,600,420,6,8,34,3,0,0,1,0,0,0
+10,5,Adoption,600,444,26,11,40,3,0,0,-1,0,0,0
+11,6,48,1060,420,6,8,34,3,0,0,1,0,0,0
+10,7,Churn,1060,444,24,11,40,3,0,0,-1,0,0,0
+10,8,Market potential at reference footprint,650,116,129,11,8,3,0,0,0,0,0,0
+10,9,Market potential,723,222,53,11,8,3,0,0,0,0,0,0
+10,10,Initial subscribers,840,270,63,11,8,3,0,0,0,0,0,0
+10,11,Potential subscribers,926,337,69,11,8,3,0,0,0,0,0,0
+10,12,Innovation coefficient,492,486,73,11,8,3,0,0,0,0,0,0
+10,13,Imitation coefficient,429,434,69,11,8,3,0,0,0,0,0,0
+10,14,Seasonal amplitude,176,652,59,11,8,3,0,0,0,0,0,0
+10,15,Seasonal phase,174,549,46,11,8,3,0,0,0,0,0,0
+10,16,Seasonal effect,304,597,50,11,8,3,0,0,0,0,0,0
+10,17,Price change,479,874,40,11,8,3,0,0,0,0,0,0
+10,18,Price change active,563,755,63,11,8,3,0,0,0,0,0,0
+10,19,Leo entry time,733,866,46,11,8,3,0,0,0,0,0,0
+10,20,Leo max diversion,426,737,56,11,8,3,0,0,0,0,0,0
+10,21,Competitor ramp months,654,1070,73,11,8,3,0,0,0,0,0,0
+10,22,Competitor ramp,697,954,50,11,8,3,0,0,0,0,0,0
+10,23,Competitor strength,746,734,63,11,8,3,0,0,0,0,0,0
+10,24,Leo diversion,549,680,43,11,8,3,0,0,0,0,0,0
+10,25,Competitor price cut,394,548,66,11,8,3,0,0,0,0,0,0
+10,26,Competitor churn,1293,559,53,11,8,3,0,0,0,0,0,0
+10,27,Effective price change,519,588,73,11,8,3,0,0,0,0,0,0
+10,28,Price elasticity,324,265,53,11,8,3,0,0,0,0,0,0
+10,29,Price effect,422,364,40,11,8,3,0,0,0,0,0,0
+10,30,Demand mult,623,799,36,11,8,3,0,0,0,0,0,0
+10,31,Demand multiplier active,627,630,79,11,8,3,0,0,0,0,0,0
+10,32,Minimum subscribers,1101,542,63,11,8,3,0,0,0,0,0,0
+10,33,Capacity ratio,1141,668,46,11,8,3,0,0,0,0,0,0
+10,34,Demand concentration,1009,808,66,11,8,3,0,0,0,0,0,0
+10,35,Density 1,1080,640,30,11,8,3,0,0,0,0,0,0
+10,36,Density 2,1080,710,30,11,8,3,0,0,0,0,0,0
+10,37,Density 3,1080,780,30,11,8,3,0,0,0,0,0,0
+10,38,Density 4,1080,850,30,11,8,3,0,0,0,0,0,0
+10,39,Density 5,1080,920,30,11,8,3,0,0,0,0,0,0
+10,40,Local quality 1,1290,640,50,11,8,3,0,0,0,0,0,0
+10,41,Local quality 2,1290,710,50,11,8,3,0,0,0,0,0,0
+10,42,Local quality 3,1290,780,50,11,8,3,0,0,0,0,0,0
+10,43,Local quality 4,1290,850,50,11,8,3,0,0,0,0,0,0
+10,44,Local quality 5,1290,920,50,11,8,3,0,0,0,0,0,0
+10,45,Service quality,1116,738,50,11,8,3,0,0,0,0,0,0
+10,46,Quality threshold,1580,808,56,11,8,3,0,0,0,0,0,0
+10,47,Churn excess 1,1500,640,46,11,8,3,0,0,0,0,0,0
+10,48,Churn excess 2,1500,710,46,11,8,3,0,0,0,0,0,0
+10,49,Churn excess 3,1500,780,46,11,8,3,0,0,0,0,0,0
+10,50,Churn excess 4,1500,850,46,11,8,3,0,0,0,0,0,0
+10,51,Churn excess 5,1500,920,46,11,8,3,0,0,0,0,0,0
+10,52,Base churn,1348,668,33,11,8,3,0,0,0,0,0,0
+10,53,Max churn,1239,878,30,11,8,3,0,0,0,0,0,0
+10,54,Quality churn,1364,738,43,11,8,3,0,0,0,0,0,0
+10,55,Churn mult,927,522,33,11,8,3,0,0,0,0,0,0
+10,56,Churn multiplier active,897,619,76,11,8,3,0,0,0,0,0,0
+10,57,Churn fraction,1139,598,46,11,8,3,0,0,0,0,0,0
+10,58,Gating on,701,375,30,11,8,3,0,0,0,0,0,0
+10,59,Subscriber cap,854,860,46,11,8,3,0,0,0,0,0,0
+10,60,Gate softness,633,539,43,11,8,3,0,0,0,0,0,0
+10,61,Sales limit,861,724,36,11,8,3,0,0,0,0,0,0
+10,62,Sales gate,734,538,33,11,8,3,0,0,0,0,0,0
+10,63,Quality signal floor,548,303,66,11,8,3,0,0,0,0,0,0
+10,64,Speed reference,1184,442,50,11,8,3,0,0,0,0,0,0
+10,65,Modelled speed,1228,517,46,11,8,3,0,0,0,0,0,0
+10,66,Usable share,760,74,40,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,67,Months per year,251,713,50,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,68,Policy start,721,670,40,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,69,Effective capacity,975,703,59,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+1,70,4,1,4,0,0,22,0,0,0,-1--1--1,,1|(772,420)|
+1,71,4,3,100,0,0,22,0,0,0,-1--1--1,,1|(470,420)|
+1,72,6,2,4,0,0,22,0,0,0,-1--1--1,,1|(1252,420)|
+1,73,6,1,100,0,0,22,0,0,0,-1--1--1,,1|(868,420)|
+1,74,8,9,0,0,0,0,0,128,0,-1--1--1,,1|(687,169)|
+1,75,66,9,0,0,0,0,0,128,0,-1--1--1,,1|(741,148)|
+1,76,2,11,0,0,0,0,0,128,0,-1--1--1,,1|(1113,378)|
+1,77,9,11,0,0,0,0,0,128,0,-1--1--1,,1|(824,279)|
+1,78,1,11,0,0,0,0,0,128,0,-1--1--1,,1|(873,378)|
+1,79,14,16,0,0,0,0,0,128,0,-1--1--1,,1|(240,624)|
+1,80,67,16,0,0,0,0,0,128,0,-1--1--1,,1|(278,655)|
+1,81,15,16,0,0,0,0,0,128,0,-1--1--1,,1|(239,573)|
+1,82,68,18,0,0,0,0,0,128,0,-1--1--1,,1|(642,713)|
+1,83,17,18,0,0,0,0,0,128,0,-1--1--1,,1|(521,815)|
+1,84,21,22,0,0,0,0,0,128,0,-1--1--1,,1|(675,1012)|
+1,85,19,22,0,0,0,0,0,128,0,-1--1--1,,1|(715,910)|
+1,86,22,23,0,0,0,0,0,128,0,-1--1--1,,1|(721,844)|
+1,87,19,23,0,0,0,0,0,128,0,-1--1--1,,1|(739,800)|
+1,88,23,24,0,0,0,0,0,128,0,-1--1--1,,1|(647,707)|
+1,89,20,24,0,0,0,0,0,128,0,-1--1--1,,1|(487,709)|
+1,90,25,27,0,0,0,0,0,128,0,-1--1--1,,1|(457,568)|
+1,91,18,27,0,0,0,0,0,128,0,-1--1--1,,1|(541,672)|
+1,92,23,27,0,0,0,0,0,128,0,-1--1--1,,1|(632,661)|
+1,93,27,29,0,0,0,0,0,128,0,-1--1--1,,1|(470,476)|
+1,94,28,29,0,0,0,0,0,128,0,-1--1--1,,1|(373,315)|
+1,95,68,31,0,0,0,0,0,128,0,-1--1--1,,1|(674,650)|
+1,96,30,31,0,0,0,0,0,128,0,-1--1--1,,1|(625,715)|
+1,97,32,33,0,0,0,0,0,128,0,-1--1--1,,1|(1121,605)|
+1,98,69,33,0,0,0,0,0,128,0,-1--1--1,,1|(1058,685)|
+1,99,1,33,0,0,0,0,0,128,0,-1--1--1,,1|(981,544)|
+1,100,34,35,0,0,0,0,0,128,0,-1--1--1,,1|(1045,724)|
+1,101,34,36,0,0,0,0,0,128,0,-1--1--1,,1|(1045,759)|
+1,102,34,37,0,0,0,0,0,128,0,-1--1--1,,1|(1045,794)|
+1,103,34,38,0,0,0,0,0,128,0,-1--1--1,,1|(1045,829)|
+1,104,34,39,0,0,0,0,0,128,0,-1--1--1,,1|(1045,864)|
+1,105,33,40,0,0,0,0,0,128,0,-1--1--1,,1|(1216,654)|
+1,106,35,40,0,0,0,0,0,128,0,-1--1--1,,1|(1185,640)|
+1,107,33,41,0,0,0,0,0,128,0,-1--1--1,,1|(1216,689)|
+1,108,36,41,0,0,0,0,0,128,0,-1--1--1,,1|(1185,710)|
+1,109,33,42,0,0,0,0,0,128,0,-1--1--1,,1|(1216,724)|
+1,110,37,42,0,0,0,0,0,128,0,-1--1--1,,1|(1185,780)|
+1,111,33,43,0,0,0,0,0,128,0,-1--1--1,,1|(1216,759)|
+1,112,38,43,0,0,0,0,0,128,0,-1--1--1,,1|(1185,850)|
+1,113,33,44,0,0,0,0,0,128,0,-1--1--1,,1|(1216,794)|
+1,114,39,44,0,0,0,0,0,128,0,-1--1--1,,1|(1185,920)|
+1,115,40,45,0,0,0,0,0,128,0,-1--1--1,,1|(1203,689)|
+1,116,41,45,0,0,0,0,0,128,0,-1--1--1,,1|(1203,724)|
+1,117,42,45,0,0,0,0,0,128,0,-1--1--1,,1|(1203,759)|
+1,118,43,45,0,0,0,0,0,128,0,-1--1--1,,1|(1203,794)|
+1,119,44,45,0,0,0,0,0,128,0,-1--1--1,,1|(1203,829)|
+1,120,46,47,0,0,0,0,0,128,0,-1--1--1,,1|(1540,724)|
+1,121,40,47,0,0,0,0,0,128,0,-1--1--1,,1|(1395,640)|
+1,122,46,48,0,0,0,0,0,128,0,-1--1--1,,1|(1540,759)|
+1,123,41,48,0,0,0,0,0,128,0,-1--1--1,,1|(1395,710)|
+1,124,46,49,0,0,0,0,0,128,0,-1--1--1,,1|(1540,794)|
+1,125,42,49,0,0,0,0,0,128,0,-1--1--1,,1|(1395,780)|
+1,126,46,50,0,0,0,0,0,128,0,-1--1--1,,1|(1540,829)|
+1,127,43,50,0,0,0,0,0,128,0,-1--1--1,,1|(1395,850)|
+1,128,46,51,0,0,0,0,0,128,0,-1--1--1,,1|(1540,864)|
+1,129,44,51,0,0,0,0,0,128,0,-1--1--1,,1|(1395,920)|
+1,130,47,54,0,0,0,0,0,128,0,-1--1--1,,1|(1432,689)|
+1,131,48,54,0,0,0,0,0,128,0,-1--1--1,,1|(1432,724)|
+1,132,49,54,0,0,0,0,0,128,0,-1--1--1,,1|(1432,759)|
+1,133,50,54,0,0,0,0,0,128,0,-1--1--1,,1|(1432,794)|
+1,134,51,54,0,0,0,0,0,128,0,-1--1--1,,1|(1432,829)|
+1,135,52,54,0,0,0,0,0,128,0,-1--1--1,,1|(1356,703)|
+1,136,53,54,0,0,0,0,0,128,0,-1--1--1,,1|(1301,808)|
+1,137,68,56,0,0,0,0,0,128,0,-1--1--1,,1|(809,644)|
+1,138,55,56,0,0,0,0,0,128,0,-1--1--1,,1|(912,570)|
+1,139,56,57,0,0,0,0,0,128,0,-1--1--1,,1|(1018,608)|
+1,140,23,57,0,0,0,0,0,128,0,-1--1--1,,1|(942,666)|
+1,141,26,57,0,0,0,0,0,128,0,-1--1--1,,1|(1216,579)|
+1,142,54,57,0,0,0,0,0,128,0,-1--1--1,,1|(1251,668)|
+1,143,52,57,0,0,0,0,0,128,0,-1--1--1,,1|(1244,633)|
+1,144,69,61,0,0,0,0,0,128,0,-1--1--1,,1|(918,713)|
+1,145,59,61,0,0,0,0,0,128,0,-1--1--1,,1|(857,792)|
+1,146,60,62,0,0,0,0,0,128,0,-1--1--1,,1|(683,539)|
+1,147,68,62,0,0,0,0,0,128,0,-1--1--1,,1|(727,604)|
+1,148,61,62,0,0,0,0,0,128,0,-1--1--1,,1|(797,631)|
+1,149,1,62,0,0,0,0,0,128,0,-1--1--1,,1|(777,479)|
+1,150,58,62,0,0,0,0,0,128,0,-1--1--1,,1|(717,457)|
+1,151,31,5,0,0,0,0,0,128,0,-1--1--1,,1|(613,537)|
+1,152,12,5,0,0,0,0,0,128,0,-1--1--1,,1|(546,465)|
+1,153,11,5,0,0,0,0,0,128,0,-1--1--1,,1|(763,390)|
+1,154,13,5,0,0,0,0,0,128,0,-1--1--1,,1|(515,439)|
+1,155,63,5,0,0,0,0,0,128,0,-1--1--1,,1|(574,373)|
+1,156,9,5,0,0,0,0,0,128,0,-1--1--1,,1|(662,333)|
+1,157,16,5,0,0,0,0,0,128,0,-1--1--1,,1|(452,520)|
+1,158,45,5,0,0,0,0,0,128,0,-1--1--1,,1|(858,591)|
+1,159,24,5,0,0,0,0,0,128,0,-1--1--1,,1|(574,562)|
+1,160,29,5,0,0,0,0,0,128,0,-1--1--1,,1|(511,404)|
+1,161,1,5,0,0,0,0,0,128,0,-1--1--1,,1|(710,432)|
+1,162,62,5,0,0,0,0,0,128,0,-1--1--1,,1|(667,491)|
+1,163,57,7,0,0,0,0,0,128,0,-1--1--1,,1|(1100,521)|
+1,164,1,7,0,0,0,0,0,128,0,-1--1--1,,1|(940,432)|
+1,165,10,1,0,0,0,0,0,128,0,-1--1--1,,1|(830,345)|
+1,166,64,65,0,0,0,0,0,128,0,-1--1--1,,1|(1206,480)|
+1,167,33,65,0,0,0,0,0,128,0,-1--1--1,,1|(1185,593)|
+\\\---/// Sketch information - do not modify anything except names
+V300  Do not put anything below this section - it will be ignored
+*Finance and funding
+$192-192-192,0,Times New Roman|12||0-0-0|0-0-0|0-0-255|-1--1--1|-1--1--1|96,96,100,0
+10,1,Capital in service,900,380,48,60,3,3,0,0,0,0,0,0
+10,2,Cumulative free cash flow,420,820,48,24,3,3,0,0,0,0,0,0
+10,3,Cumulative operating income,900,820,48,24,3,3,0,0,0,0,0,0
+12,4,48,550,380,10,8,0,3,0,0,-1,0,0,0
+12,5,48,1250,350,10,8,0,3,0,0,-1,0,0,0
+12,6,48,1250,420,10,8,0,3,0,0,-1,0,0,0
+11,7,48,680,380,6,8,34,3,0,0,1,0,0,0
+10,8,Capex,680,404,24,11,40,3,0,0,-1,0,0,0
+11,9,48,1120,350,6,8,34,3,0,0,1,0,0,0
+10,10,Capital retired,1120,374,50,11,40,3,0,0,-1,0,0,0
+11,11,48,1120,420,6,8,34,3,0,0,1,0,0,0
+10,12,Capital loss,1120,444,40,11,40,3,0,0,-1,0,0,0
+10,13,ARPU lookup,225,1027,36,11,8,3,0,0,0,0,0,0
+10,14,ARPU mult,90,860,30,11,8,3,0,0,0,0,0,0
+10,15,ARPU multiplier active,209,853,73,11,8,3,0,0,0,0,0,0
+10,16,ARPU,365,1002,24,11,8,3,0,0,0,0,0,0
+10,17,Revenue multiplier,525,1070,59,11,8,3,0,0,0,0,0,0
+10,18,Revenue,632,1028,24,11,8,3,0,0,0,0,0,0
+10,19,Fixed operating cost,692,1070,66,11,8,3,0,0,0,0,0,0
+10,20,Variable cost per subscriber,782,1030,92,11,8,3,0,0,0,0,0,0
+10,21,Cash operating cost,715,980,63,11,8,3,0,0,0,0,0,0
+10,22,Operating cash flow,540,931,63,11,8,3,0,0,0,0,0,0
+10,23,Capex per satellite,751,359,63,11,8,3,0,0,0,0,0,0
+10,24,V3 capex ratio,564,311,46,11,8,3,0,0,0,0,0,0
+10,25,Scheduled capital retirement,878,289,92,11,8,3,0,0,0,0,0,0
+10,26,Depreciation,871,615,40,11,8,3,0,0,0,0,0,0
+10,27,Operating cost,788,852,46,11,8,3,0,0,0,0,0,0
+10,28,Operating income,853,989,53,11,8,3,0,0,0,0,0,0
+10,29,Build at full rate,223,520,59,11,8,3,0,0,0,0,0,0
+10,30,Planning headroom,1036,1070,56,11,8,3,0,0,0,0,0,0
+10,31,Adjustment fraction,1083,682,63,11,8,3,0,0,0,0,0,0
+10,32,Minimum satellites,1347,972,59,11,8,3,0,0,0,0,0,0
+10,33,Minimum capacity per satellite,1129,1029,99,11,8,3,0,0,0,0,0,0
+10,34,Average capacity per satellite,1240,895,99,11,8,3,0,0,0,0,0,0
+10,35,Satellites required,1038,947,63,11,8,3,0,0,0,0,0,0
+10,36,Planned production,943,703,59,11,8,3,0,0,0,0,0,0
+10,37,Planning active,336,589,50,11,8,3,0,0,0,0,0,0
+10,38,Desired production,629,595,59,11,8,3,0,0,0,0,0,0
+10,39,Funding on,463,703,33,11,8,3,0,0,0,0,0,0
+10,40,Funding start,586,526,43,11,8,3,0,0,0,0,0,0
+10,41,Reinvestment share,695,811,59,11,8,3,0,0,0,0,0,0
+10,42,Reinvest mult,689,707,43,11,8,3,0,0,0,0,0,0
+10,43,External funding,604,874,53,11,8,3,0,0,0,0,0,0
+10,44,Minimum capex,397,634,43,11,8,3,0,0,0,0,0,0
+10,45,Capex needed,574,423,40,11,8,3,0,0,0,0,0,0
+10,46,Funds available,597,769,50,11,8,3,0,0,0,0,0,0
+10,47,Funding factor,506,611,46,11,8,3,0,0,0,0,0,0
+10,48,Policy start,229,708,40,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,49,Effective price change,293,1070,73,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,50,Subscribers,832,949,36,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,51,Starship attempts,710,243,56,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,52,Production,603,247,33,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,53,Initial satellites in orbit,919,231,89,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,54,Satellite lifetime,925,532,59,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,55,Fleet loss survival factor,1229,486,86,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,56,Fleet loss share,1207,292,53,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,57,Fleet loss pulse,1297,415,53,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,58,Constellation capacity,1371,853,73,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,59,Satellites in orbit,1118,793,63,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,60,Usable share,1161,983,40,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,61,Falcon capacity,476,520,50,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+10,62,Starship attempts planned,445,353,82,11,8,2,0,3,-1,0,0,0,128-128-128,0-0-0,|12||128-128-128
+1,63,7,1,4,0,0,22,0,0,0,-1--1--1,,1|(852,380)|
+1,64,7,4,100,0,0,22,0,0,0,-1--1--1,,1|(550,380)|
+1,65,9,5,4,0,0,22,0,0,0,-1--1--1,,1|(1250,350)|
+1,66,9,1,100,0,0,22,0,0,0,-1--1--1,,1|(948,350)|
+1,67,11,6,4,0,0,22,0,0,0,-1--1--1,,1|(1250,420)|
+1,68,11,1,100,0,0,22,0,0,0,-1--1--1,,1|(948,420)|
+1,69,48,15,0,0,0,0,0,128,0,-1--1--1,,1|(219,781)|
+1,70,14,15,0,0,0,0,0,128,0,-1--1--1,,1|(150,857)|
+1,71,49,16,0,0,0,0,0,128,0,-1--1--1,,1|(329,1036)|
+1,72,15,16,0,0,0,0,0,128,0,-1--1--1,,1|(287,928)|
+1,73,13,16,0,0,0,0,0,128,0,-1--1--1,,1|(295,1014)|
+1,74,17,18,0,0,0,0,0,128,0,-1--1--1,,1|(579,1049)|
+1,75,50,18,0,0,0,0,0,128,0,-1--1--1,,1|(732,988)|
+1,76,16,18,0,0,0,0,0,128,0,-1--1--1,,1|(499,1015)|
+1,77,20,21,0,0,0,0,0,128,0,-1--1--1,,1|(749,1005)|
+1,78,19,21,0,0,0,0,0,128,0,-1--1--1,,1|(704,1025)|
+1,79,50,21,0,0,0,0,0,128,0,-1--1--1,,1|(774,964)|
+1,80,21,22,0,0,0,0,0,128,0,-1--1--1,,1|(628,955)|
+1,81,18,22,0,0,0,0,0,128,0,-1--1--1,,1|(586,979)|
+1,82,23,8,0,0,0,0,0,128,0,-1--1--1,,1|(716,381)|
+1,83,51,8,0,0,0,0,0,128,0,-1--1--1,,1|(695,324)|
+1,84,24,8,0,0,0,0,0,128,0,-1--1--1,,1|(622,357)|
+1,85,52,8,0,0,0,0,0,128,0,-1--1--1,,1|(641,326)|
+1,86,53,25,0,0,0,0,0,128,0,-1--1--1,,1|(898,260)|
+1,87,23,25,0,0,0,0,0,128,0,-1--1--1,,1|(815,324)|
+1,88,54,25,0,0,0,0,0,128,0,-1--1--1,,1|(902,411)|
+1,89,8,25,0,0,0,0,0,128,0,-1--1--1,,1|(779,346)|
+1,90,25,10,0,0,0,0,0,128,0,-1--1--1,,1|(999,332)|
+1,91,55,10,0,0,0,0,0,128,0,-1--1--1,,1|(1175,430)|
+1,92,1,12,0,0,0,0,0,128,0,-1--1--1,,1|(1010,412)|
+1,93,56,12,0,0,0,0,0,128,0,-1--1--1,,1|(1164,368)|
+1,94,57,12,0,0,0,0,0,128,0,-1--1--1,,1|(1208,430)|
+1,95,53,1,0,0,0,0,0,128,0,-1--1--1,,1|(909,306)|
+1,96,23,1,0,0,0,0,0,128,0,-1--1--1,,1|(826,369)|
+1,97,54,26,0,0,0,0,0,128,0,-1--1--1,,1|(898,574)|
+1,98,1,26,0,0,0,0,0,128,0,-1--1--1,,1|(886,498)|
+1,99,21,27,0,0,0,0,0,128,0,-1--1--1,,1|(751,916)|
+1,100,26,27,0,0,0,0,0,128,0,-1--1--1,,1|(829,734)|
+1,101,27,28,0,0,0,0,0,128,0,-1--1--1,,1|(820,921)|
+1,102,18,28,0,0,0,0,0,128,0,-1--1--1,,1|(743,1009)|
+1,103,58,34,0,0,0,0,0,128,0,-1--1--1,,1|(1305,874)|
+1,104,59,34,0,0,0,0,0,128,0,-1--1--1,,1|(1179,844)|
+1,105,32,34,0,0,0,0,0,128,0,-1--1--1,,1|(1293,934)|
+1,106,33,35,0,0,0,0,0,128,0,-1--1--1,,1|(1084,988)|
+1,107,34,35,0,0,0,0,0,128,0,-1--1--1,,1|(1139,921)|
+1,108,30,35,0,0,0,0,0,128,0,-1--1--1,,1|(1037,1008)|
+1,109,60,35,0,0,0,0,0,128,0,-1--1--1,,1|(1100,965)|
+1,110,50,35,0,0,0,0,0,128,0,-1--1--1,,1|(935,948)|
+1,111,59,36,0,0,0,0,0,128,0,-1--1--1,,1|(1030,748)|
+1,112,31,36,0,0,0,0,0,128,0,-1--1--1,,1|(1013,693)|
+1,113,35,36,0,0,0,0,0,128,0,-1--1--1,,1|(991,825)|
+1,114,54,36,0,0,0,0,0,128,0,-1--1--1,,1|(934,618)|
+1,115,29,37,0,0,0,0,0,128,0,-1--1--1,,1|(280,555)|
+1,116,48,37,0,0,0,0,0,128,0,-1--1--1,,1|(283,649)|
+1,117,36,38,0,0,0,0,0,128,0,-1--1--1,,1|(786,649)|
+1,118,61,38,0,0,0,0,0,128,0,-1--1--1,,1|(553,557)|
+1,119,37,38,0,0,0,0,0,128,0,-1--1--1,,1|(483,592)|
+1,120,62,45,0,0,0,0,0,128,0,-1--1--1,,1|(510,388)|
+1,121,23,45,0,0,0,0,0,128,0,-1--1--1,,1|(663,391)|
+1,122,38,45,0,0,0,0,0,128,0,-1--1--1,,1|(602,509)|
+1,123,24,45,0,0,0,0,0,128,0,-1--1--1,,1|(569,367)|
+1,124,22,46,0,0,0,0,0,128,0,-1--1--1,,1|(569,850)|
+1,125,41,46,0,0,0,0,0,128,0,-1--1--1,,1|(646,790)|
+1,126,43,46,0,0,0,0,0,128,0,-1--1--1,,1|(601,822)|
+1,127,42,46,0,0,0,0,0,128,0,-1--1--1,,1|(643,738)|
+1,128,46,47,0,0,0,0,0,128,0,-1--1--1,,1|(551,690)|
+1,129,40,47,0,0,0,0,0,128,0,-1--1--1,,1|(546,568)|
+1,130,44,47,0,0,0,0,0,128,0,-1--1--1,,1|(451,622)|
+1,131,45,47,0,0,0,0,0,128,0,-1--1--1,,1|(540,517)|
+1,132,39,47,0,0,0,0,0,128,0,-1--1--1,,1|(485,657)|
+1,133,28,3,0,0,0,0,0,128,0,-1--1--1,,1|(876,905)|
+1,134,22,2,0,0,0,0,0,128,0,-1--1--1,,1|(480,875)|
+1,135,8,2,0,0,0,0,0,128,0,-1--1--1,,1|(550,612)|
+///---\\\

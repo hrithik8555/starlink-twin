@@ -1,0 +1,542 @@
+<title>Starlink Twin Console</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: operator console. Sticky scenario panel on the left, live gauges and charts on the right, analysis results below. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --surface-2: #eef1f6; --ink: #101a2b; --ink-2: #4d5868; --ink-3: #7a8494;
+  --line: #dde2ea; --accent: #2a78d6; --accent-soft: rgba(42,120,214,.18); --ref: #8892a3; --orange: #eb6834;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+  --good-ink: #0a6e0a; --warning-ink: #8a5d00; --critical-ink: #a32727;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e131a; --surface: #161d27; --surface-2: #1d2531; --ink: #e8edf4; --ink-2: #aeb8c7; --ink-3: #8390a3;
+  --line: #2a3442; --accent: #3987e5; --accent-soft: rgba(57,135,229,.24); --ref: #8a95a8; --orange: #d95926;
+  --good-ink: #5fd35f; --warning-ink: #fab219; --critical-ink: #f07b7b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e131a; --surface: #161d27; --surface-2: #1d2531; --ink: #e8edf4; --ink-2: #aeb8c7; --ink-3: #8390a3;
+  --line: #2a3442; --accent: #3987e5; --accent-soft: rgba(57,135,229,.24); --ref: #8a95a8; --orange: #d95926;
+  --good-ink: #5fd35f; --warning-ink: #fab219; --critical-ink: #f07b7b; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: .005em; }
+h1 { font-size: 30px; line-height: 1.1; }
+h2 { font-size: 21px; }
+h3 { font-size: 15px; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.muted { color: var(--ink-2); }
+.small { font-size: 12.5px; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+header.top .lede { max-width: 64ch; color: var(--ink-2); margin-top: 6px; }
+.clock { display: flex; gap: 18px; flex-wrap: wrap; }
+.clock div { display: flex; flex-direction: column; }
+.clock b { font-family: var(--font-mono); font-weight: 500; font-size: 13px; }
+
+.console { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 920px) { .console { grid-template-columns: minmax(0, 1fr); } }
+
+aside.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 20px;
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-width: 920px) { aside.panel { position: static; max-height: none; } }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group > .eyebrow { display: flex; justify-content: space-between; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 12.5px var(--font-body); border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl { display: flex; flex-direction: column; gap: 4px; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.ctl label output { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); }
+.ctl .hint { font-size: 12px; color: var(--ink-3); }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+input[type="range"]:disabled { opacity: .4; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 500 12.5px var(--font-body); padding: 6px 8px; border: 0; background: var(--surface-2); color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.presets button { font: 500 12.5px var(--font-body); padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
+.presets button:hover { border-color: var(--accent); }
+.note { font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 12px; }
+
+main.view { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.status-line { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.status-line .scen { color: var(--ink); font-weight: 600; }
+.busy { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile .k { font-size: 12.5px; color: var(--ink-2); }
+.tile .v { font-family: var(--font-mono); font-size: 26px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.delta { font-family: var(--font-mono); font-size: 12px; }
+.delta.up { color: var(--good-ink); } .delta.down { color: var(--critical-ink); } .delta.flat { color: var(--ink-3); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; width: fit-content; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.good { color: var(--good-ink); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.pill.warning { color: var(--warning-ink); background: color-mix(in srgb, var(--warning) 18%, transparent); }
+.pill.critical { color: var(--critical-ink); background: color-mix(in srgb, var(--critical) 15%, transparent); }
+
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.canvas-box { position: relative; height: 230px; }
+.canvas-box.tall { height: 340px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
+.sw.dash { border-top-style: dashed; }
+.sw.band { height: 10px; border: 0; border-radius: 2px; }
+.sw.dot { width: 8px; height: 8px; border-radius: 50%; border: 0; }
+.sw.ring { width: 9px; height: 9px; border-radius: 50%; border: 2px solid; background: transparent; }
+
+section.results { display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--line); padding-top: 24px; }
+section.results > header { display: flex; flex-direction: column; gap: 6px; max-width: 75ch; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 980px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.tablebox { overflow-x: auto; }
+table.heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 12.5px; min-width: 620px; }
+table.heat th { font-weight: 500; color: var(--ink-2); text-align: left; padding: 4px 6px; vertical-align: bottom; }
+table.heat th.col { font-size: 11.5px; line-height: 1.25; text-align: center; }
+table.heat td { text-align: center; padding: 8px 4px; border-radius: 4px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+table.heat tr.base td.cell { outline: 0; }
+.findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .findings { grid-template-columns: minmax(0, 1fr); } }
+.finding { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 4px; border-radius: 0; }
+.finding b { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+footer.foot { border-top: 1px solid var(--line); padding-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 820px) { footer.foot { grid-template-columns: minmax(0, 1fr); } }
+footer.foot h3 { color: var(--ink); margin-bottom: 4px; }
+footer.foot code { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Starlink digital twin · Jan 2021 to Dec 2028</div>
+      <h1>Starlink Twin Console</h1>
+      <p class="lede">Pick a shock and set the operator's policy. The twin re-runs 2021 to 2028 straight away, then runs 200 uncertain futures to show the risk. Everything is compared with the reference case: calm conditions and the current policy of building at the full launch rate.</p>
+    </div>
+    <div class="clock">
+      <div><span class="eyebrow">Calibrated</span><b>2021 to 2025</b></div>
+      <div><span class="eyebrow">Tested on</span><b>Jan to Sep 2026</b></div>
+      <div><span class="eyebrow">Projected</span><b>2026 to 2028</b></div>
+    </div>
+  </header>
+
+  <div class="console">
+    <aside class="panel" aria-label="Scenario controls">
+      <div class="group">
+        <div class="eyebrow"><span>Shock in early 2027</span></div>
+        <div class="chips" id="shocks" role="group" aria-label="Shock"></div>
+      </div>
+      <div class="group">
+        <div class="eyebrow"><span>Operator policy from Jan 2026</span></div>
+        <div class="ctl">
+          <label>Capacity planning</label>
+          <div class="seg" role="group" aria-label="Capacity planning">
+            <button type="button" id="planFull" aria-pressed="true">Full launch rate</button>
+            <button type="button" id="planDemand" aria-pressed="false">Plan from demand</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <label for="headroom">Spare capacity planned <output id="headroomOut"></output></label>
+          <input type="range" id="headroom" min="1" max="3" step="0.05" value="1.3" disabled>
+          <span class="hint">1.0x means build only for today's subscribers.</span>
+        </div>
+        <div class="ctl">
+          <label for="launch">Extra launch capacity <output id="launchOut"></output></label>
+          <input type="range" id="launch" min="1" max="1.6" step="0.01" value="1">
+        </div>
+        <div class="ctl">
+          <label for="gate">Stop new sales at <output id="gateOut"></output></label>
+          <input type="range" id="gate" min="0.8" max="1.35" step="0.01" value="1.35">
+          <span class="hint">Share of usable capacity sold. The far right turns gating off.</span>
+        </div>
+        <div class="ctl">
+          <label for="price">Price change <output id="priceOut"></output></label>
+          <input type="range" id="price" min="-0.3" max="0.2" step="0.01" value="0">
+          <span class="hint">Relative to the $66 a month average revenue per user.</span>
+        </div>
+        <div class="ctl">
+          <label for="reinvest">Cash flow put into launches <output id="reinvestOut"></output></label>
+          <input type="range" id="reinvest" min="0.4" max="0.8" step="0.01" value="0.55">
+        </div>
+      </div>
+      <div class="group">
+        <div class="eyebrow"><span>Presets</span></div>
+        <div class="presets" id="presets"></div>
+      </div>
+      <p class="note">The reference case and your scenario use the same 200 random futures, so differences come from the policy and shock, not from luck.</p>
+    </aside>
+
+    <main class="view">
+      <div class="status-line"><span>Showing</span><span class="scen" id="scenName"></span><span class="busy" id="busy"></span></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="legend" aria-label="Chart legend">
+        <span><i class="sw" style="border-color:var(--accent)"></i>Your scenario (central values)</span>
+        <span><i class="sw band" style="background:var(--accent-soft)"></i>5 to 95% of 200 futures</span>
+        <span><i class="sw dash" style="border-color:var(--ref)"></i>Reference case</span>
+        <span><i class="sw dot" style="background:var(--ink)"></i>Reported data 2021 to 2025</span>
+        <span><i class="sw ring" style="border-color:var(--critical)"></i>Reported 2026, held out</span>
+      </div>
+      <div class="charts">
+        <div class="card"><div class="head"><h3>Subscribers</h3><span class="small muted">millions</span></div><div class="canvas-box"><canvas id="cSubs" aria-label="Subscribers chart" role="img"></canvas></div></div>
+        <div class="card"><div class="head"><h3>Service quality</h3><span class="small muted">1.0 = every user gets full speed</span></div><div class="canvas-box"><canvas id="cQual" aria-label="Service quality chart" role="img"></canvas></div></div>
+        <div class="card"><div class="head"><h3>Satellites in orbit</h3><span class="small muted">thousands</span></div><div class="canvas-box"><canvas id="cSats" aria-label="Satellites chart" role="img"></canvas></div></div>
+        <div class="card"><div class="head"><h3>Cumulative free cash flow</h3><span class="small muted">$ billion since Jan 2021</span></div><div class="canvas-box"><canvas id="cCash" aria-label="Free cash flow chart" role="img"></canvas></div></div>
+      </div>
+    </main>
+  </div>
+
+  <section class="results">
+    <header>
+      <div class="eyebrow">From the full analysis runs</div>
+      <h2>What the twin found</h2>
+      <p class="muted">These results come from the analysis scripts (12,000 Monte Carlo runs, 300 optimiser policies, 15-parameter sensitivity), not from the live panel above.</p>
+    </header>
+    <div class="findings">
+      <div class="finding"><b>The danger moved from capacity to competition</b><span class="small muted">In mid-2022 a 2.5x sign-up surge would have collapsed service. By 2027 it takes a 23x surge, because Starship refills lost capacity in months. A price war cuts 2026 to 2028 operating income by about 44%.</span></div>
+      <div class="finding"><b>Cheap insurance exists</b><span class="small muted">On the same 300 test futures, the optimiser's policy keeps the baseline's cash (about $48B) while cutting congestion risk from 11% to 3%: plan about twice the needed capacity, add 25% launches, stop selling at 84% full.</span></div>
+      <div class="finding"><b>The weakest inputs are known</b><span class="small muted">Demand concentration and base churn move the results most, and both are assumptions. Better data on these two would improve the twin the most.</span></div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>Risk table: each policy in each sea state</h3>
+        <div class="chips" id="heatMetric" role="group" aria-label="Risk table metric"></div></div>
+      <p class="small muted" id="heatNote"></p>
+      <div class="tablebox"><table class="heat" id="heat"></table></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="head"><h3>Price of resilience</h3><div class="chips" id="frontSea" role="group" aria-label="Sea state"></div></div>
+        <p class="small muted">Each dot is a policy the Bayesian optimiser tried (100 futures each). The line is the best cash for each level of risk. Squares are the hand-picked policies (300 futures).</p>
+        <div class="canvas-box tall"><canvas id="cFront" aria-label="Optimisation frontier chart" role="img"></canvas></div>
+        <div class="legend">
+          <span><i class="sw dot" style="background:var(--ref)"></i>Policies tried</span>
+          <span><i class="sw" style="border-color:var(--accent)"></i>Best trade-offs</span>
+          <span><i class="sw dot" style="background:var(--orange);border-radius:1px"></i>Hand-picked policies</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="head"><h3>Sensitivity</h3><div class="chips" id="tornOut" role="group" aria-label="Outcome"></div></div>
+        <p class="small muted">Each parameter moved to the low and high end of its range, one at a time, in the Vensim model. Longer bars matter more.</p>
+        <div class="canvas-box tall"><canvas id="cTorn" aria-label="Sensitivity chart" role="img"></canvas></div>
+        <div class="legend">
+          <span><i class="sw band" style="background:var(--orange)"></i>Parameter at low end</span>
+          <span><i class="sw band" style="background:var(--accent)"></i>Parameter at high end</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div><h3>How this page works</h3><p>The model here is a JavaScript copy of the Python reference model. It matches it on 60 test runs to within rounding, and the Python model matches the Vensim model on 19 scenarios. The live risk numbers use 200 futures, so they can differ from the 300-run tables by a few points.</p></div>
+    <div><h3>What the numbers mean</h3><p>Congestion episode: service quality below 0.9 for 3 months or more in 2026 to 2028. Collapse: below 0.6 for 3 months or more. Free cash flow: operating cash flow minus satellite spending. Profit figures compare policies; they are not a forecast.</p></div>
+    <div><h3>Files</h3><p><code>vensim/starlink_dt_model_single_view.mdl</code><br><code>reference_model/model.py</code><br><code>analysis/</code> scripts and <code>results/</code> outputs<br>Sources: SpaceX S-1, Ookla, McDowell satellite counts (see data sources file).</p></div>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/*MODEL*/
+</script>
+<script>
+const PARAMS = /*PARAMS*/;
+const PROFILE = /*PROFILE*/;
+const RESULTS = /*RESULTS*/;
+
+// ---------- scenario definitions (same settings as analysis/twin.py) ----------
+const win = (v, s, n) => { const a = new Array(96).fill(1); for (let k = s; k < s + n; k++) a[k] = v; return a; };
+const SHOCKS = {
+  'Calm': {},
+  'Falcon grounded 3 months': { launch_halt: [[72, 75]] },
+  'Starship never reaches cadence': { starship_scale: 0 },
+  'Solar storm, 10% of fleet lost': { fleet_loss: [[74, 0.10]] },
+  'Solar storm, 25% of fleet lost': { fleet_loss: [[74, 0.25]] },
+  'Demand surge, sign-ups x3 for 6 months': { demand_mult: win(3, 72, 6) },
+  'Recession, 12 months': { demand_mult: win(0.6, 72, 12), arpu_mult: win(0.85, 72, 12), churn_mult: win(1.5, 72, 12), reinvest_mult: win(0.5, 72, 12) },
+  'Disruptor price war': { leo_entry: 72, leo_max_diversion: 0.4, comp_ramp: 6, comp_churn: 0.01, comp_price_cut: 0.3 },
+  'Supply crunch': { fleet_loss: [[74, 0.25]], starship_scale: 0, launch_halt: [[72, 75]], demand_mult: win(3, 74, 6) },
+  'Perfect storm': { fleet_loss: [[74, 0.25]], starship_scale: 0, launch_halt: [[72, 75]], demand_mult: win(0.6, 72, 12), arpu_mult: win(0.85, 72, 12),
+                     churn_mult: win(1.5, 72, 12), reinvest_mult: win(0.5, 72, 12), leo_entry: 72, leo_max_diversion: 0.4, comp_ramp: 6, comp_churn: 0.01, comp_price_cut: 0.3 },
+};
+const SHOCK_SHORT = { 'Calm': 'Calm', 'Falcon grounded 3 months': 'Falcon grounded', 'Starship never reaches cadence': 'Starship slips',
+  'Solar storm, 10% of fleet lost': 'Storm, 10% lost', 'Solar storm, 25% of fleet lost': 'Storm, 25% lost', 'Demand surge, sign-ups x3 for 6 months': 'Demand surge x3',
+  'Recession, 12 months': 'Recession', 'Disruptor price war': 'Price war', 'Supply crunch': 'Supply crunch', 'Perfect storm': 'Perfect storm' };
+const best5 = RESULTS.best.find(b => b['Sea state'] === 'Calm' && b['Risk limit'] === '5%');
+const bestStorm = RESULTS.best.find(b => b['Sea state'] === 'Perfect storm' && b['Risk limit'] === '20%');
+const PRESETS = [
+  { name: 'Baseline', pol: { plan: false, headroom: 1.3, launch: 1, gate: 1.35, price: 0, reinvest: 0.55 } },
+  { name: 'Lean planning', pol: { plan: true, headroom: 1.0, launch: 1, gate: 1.35, price: 0, reinvest: 0.55 } },
+  { name: 'Optimised, calm', pol: { plan: true, headroom: best5['Planning headroom'], launch: best5['Launch capacity multiplier'], gate: best5['Subscriber cap'], price: 0, reinvest: 0.55 } },
+  { name: 'Optimised, storm', pol: { plan: true, headroom: bestStorm['Planning headroom'], launch: bestStorm['Launch capacity multiplier'], gate: bestStorm['Subscriber cap'], price: 0, reinvest: 0.55 } },
+];
+let state = { shock: 'Calm', pol: { ...PRESETS[0].pol } };
+
+function policyParams(pol) {
+  return { target_headroom: pol.plan ? pol.headroom : null, mfg_multiplier: pol.launch, subscriber_cap: pol.gate >= 1.345 ? null : pol.gate,
+           price_change: pol.price, reinvest_share: pol.reinvest };
+}
+function scenarioParams(shockName, pol, draw) {
+  const s = SHOCKS[shockName], p = Object.assign({}, PARAMS, draw || {}, s, policyParams(pol), { T: 96.125 });
+  if (draw && s.demand_mult) p.demand_mult = s.demand_mult.map((v, k) => v * draw.demand_mult[k]);
+  return p;
+}
+
+// ---------- simulation ----------
+const MONTH = []; for (let i = 0; i <= 768; i += 8) MONTH.push(i);
+const YEARS = MONTH.map(i => 2021 + i * 0.125 / 12);
+function monthly(o) {
+  let cum = 0; const cash = [];
+  for (let i = 0; i < o.t.length; i++) { if (i % 8 === 0) cash.push(cum / 1e9); cum += (o.ocf[i] - o.capex[i]) * 0.125; }
+  return { S: MONTH.map(i => o.S[i] / 1e6), Q: MONTH.map(i => o.quality[i]), A: MONTH.map(i => o.A[i] / 1e3), F: cash };
+}
+const rng = TwinModel.makeRng(2026), DRAWS = []; for (let k = 0; k < 200; k++) DRAWS.push(TwinModel.draw(rng, PROFILE));
+const pct = (a, q) => { const s = Float64Array.from(a).sort(); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
+
+function monteCarlo(shockName, pol, done) {
+  const K = [], series = { S: [], Q: [], A: [], F: [] }; let k = 0;
+  function chunk() {
+    const end = Math.min(DRAWS.length, k + 40);
+    for (; k < end; k++) { const o = TwinModel.run(scenarioParams(shockName, pol, DRAWS[k])); K.push(TwinModel.kpis(o)); const m = monthly(o); for (const key in series) series[key].push(m[key]); }
+    if (k < DRAWS.length) setTimeout(chunk, 0);
+    else {
+      const band = {}; for (const key in series) band[key] = { lo: MONTH.map((_, j) => pct(series[key].map(s => s[j]), 0.05)), hi: MONTH.map((_, j) => pct(series[key].map(s => s[j]), 0.95)) };
+      done({ K, band });
+    }
+  }
+  chunk();
+}
+function summarise(K) {
+  const g = f => K.map(f);
+  return { subs50: pct(g(k => k.subs), .5), subs5: pct(g(k => k.subs), .05), subs95: pct(g(k => k.subs), .95),
+           pCong: K.filter(k => k.congestion).length / K.length, pCol: K.filter(k => k.collapse).length / K.length,
+           q5: pct(g(k => k.minQ), .05), fcf50: pct(g(k => k.fcf), .5), fcf5: pct(g(k => k.fcf), .05), oi50: pct(g(k => k.opInc), .5),
+           fund5: pct(g(k => k.minFund), .05) };
+}
+
+// ---------- theme-aware chart helpers ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function themeColors() { return { ink: css('--ink'), ink2: css('--ink-2'), ink3: css('--ink-3'), line: css('--line'), accent: css('--accent'), soft: css('--accent-soft'), ref: css('--ref'), orange: css('--orange'), crit: css('--critical'), warn: css('--warning'), surface: css('--surface') }; }
+const markers = { id: 'markers', afterDraw(chart, _a, opts) {
+  const { ctx, chartArea: ca, scales: { x } } = chart; if (!opts || !opts.lines) return; const c = themeColors();
+  ctx.save(); ctx.font = '11px "IBM Plex Mono", monospace'; ctx.fillStyle = c.ink3;
+  for (const [yr, label] of opts.lines) { const px = x.getPixelForValue(yr); if (px < ca.left || px > ca.right) continue;
+    ctx.strokeStyle = c.line; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, ca.top); ctx.lineTo(px, ca.bottom); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillText(label, px + 4, ca.top + 11 + (label === 'shock' ? 13 : 0)); }
+  ctx.restore(); } };
+Chart.register(markers);
+function baseOptions(c, yfmt, extra = {}) {
+  return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: c.surface, titleColor: c.ink, bodyColor: c.ink2, borderColor: c.line, borderWidth: 1,
+      titleFont: { family: 'IBM Plex Sans' }, bodyFont: { family: 'IBM Plex Mono', size: 11.5 }, padding: 8,
+      filter: it => !it.dataset.noTip, callbacks: { title: it => it.length ? fmtMonth(it[0].parsed.x) : '', label: it => `${it.dataset.label}: ${yfmt(it.parsed.y)}` } }, ...(extra.plugins || {}) },
+    scales: { x: { type: 'linear', min: 2021, max: 2029, ticks: { stepSize: 1, color: c.ink3, font: { family: 'IBM Plex Mono', size: 11 }, callback: v => String(v) }, grid: { color: c.line, lineWidth: 0.5 }, border: { color: c.line } },
+              y: { grid: { color: c.line, lineWidth: 0.5 }, border: { display: false }, ...(extra.y || {}), ticks: { color: c.ink3, font: { family: 'IBM Plex Mono', size: 11 }, maxTicksLimit: 7, callback: yfmt, ...((extra.y || {}).ticks || {}) } } } };
+}
+function fmtMonth(yr) { const m = Math.round((yr - 2021) * 12); const d = new Date(2021, m, 1); return d.toLocaleString('en-GB', { month: 'short', year: 'numeric' }); }
+const pts = (ys) => ys.map((y, j) => ({ x: YEARS[j], y }));
+
+let charts = {}, ref = null, refMC = null, last = null;
+function lineSet(label, data, color, opts = {}) { return Object.assign({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0 }, opts); }
+
+function buildCharts() {
+  const c = themeColors();
+  for (const k of ['subs','qual','sats','cash']) if (charts[k]) { charts[k].destroy(); delete charts[k]; }
+  const defs = [
+    ['cSubs', 'S', v => `${(+v).toFixed(1)}M`, {}, 'subs'],
+    ['cQual', 'Q', v => (+v).toFixed(2), { y: { min: 0.4, max: 1.0, ticks: { stepSize: 0.1 } } }, 'qual'],
+    ['cSats', 'A', v => `${(+v).toFixed(1)}k`, {}, 'sats'],
+    ['cCash', 'F', v => `$${(+v).toFixed(0)}B`, {}, 'cash'],
+  ];
+  for (const [id, key, fmt, extra, kind] of defs) {
+    const ds = [
+      lineSet('5% of futures', [], 'transparent', { noTip: true, pointHoverRadius: 0 }),
+      lineSet('95% of futures', [], 'transparent', { noTip: true, pointHoverRadius: 0, fill: '-1', backgroundColor: c.soft }),
+      lineSet('Reference case', [], c.ref, { borderDash: [5, 4], borderWidth: 1.6 }),
+      lineSet('Your scenario', [], c.accent),
+    ];
+    if (kind === 'subs' || kind === 'sats') {
+      const h = RESULTS.history, scale = kind === 'subs' ? 1 : 1e-3;
+      const pt = h[kind].map(([t, v]) => ({ x: 2021 + t / 12, y: v * scale })), hd = h[kind + 'Hold'].map(([t, v]) => ({ x: 2021 + t / 12, y: v * scale }));
+      ds.push({ type: 'scatter', label: 'Reported', data: pt, backgroundColor: c.ink, borderColor: c.surface, borderWidth: 1.5, pointRadius: 4, pointHoverRadius: 6 });
+      ds.push({ type: 'scatter', label: 'Reported 2026 (held out)', data: hd, backgroundColor: c.surface, borderColor: c.crit, borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 });
+    }
+    if (kind === 'qual') {
+      ds.push(lineSet('Congestion line', [{ x: 2021, y: 0.9 }, { x: 2029, y: 0.9 }], c.warn, { borderDash: [2, 3], borderWidth: 1.2, noTip: true, pointHoverRadius: 0 }));
+      ds.push(lineSet('Collapse line', [{ x: 2021, y: 0.6 }, { x: 2029, y: 0.6 }], c.crit, { borderDash: [2, 3], borderWidth: 1.2, noTip: true, pointHoverRadius: 0 }));
+    }
+    const opts = baseOptions(c, fmt, extra);
+    opts.plugins.markers = { lines: [[2026, 'projection'], [2027, 'shock']] };
+    ds.forEach(d => d.clip = 4);
+    charts[kind] = new Chart(document.getElementById(id), { type: 'line', data: { datasets: ds }, options: opts });
+  }
+}
+function updateCharts() {
+  if (!last) return;
+  const map = { subs: 'S', qual: 'Q', sats: 'A', cash: 'F' };
+  for (const kind in map) {
+    const ch = charts[kind], key = map[kind];
+    ch.data.datasets[0].data = last.band ? pts(last.band[key].lo) : [];
+    ch.data.datasets[1].data = last.band ? pts(last.band[key].hi) : [];
+    ch.data.datasets[2].data = pts(ref[key]);
+    ch.data.datasets[3].data = pts(last.central[key]);
+    ch.options.plugins.markers.lines = state.shock === 'Calm' ? [[2026, 'projection']] : [[2026, 'projection'], [2027, 'shock']];
+    ch.update('none');
+  }
+}
+
+// ---------- tiles ----------
+function status(kind, v) {
+  if (kind === 'q') return v >= 0.9 ? ['good', 'Good'] : v >= 0.6 ? ['warning', 'Congested'] : ['critical', 'Collapse'];
+  if (kind === 'p') return v <= 0.10 ? ['good', 'Low risk'] : v <= 0.40 ? ['warning', 'Elevated'] : ['critical', 'High risk'];
+  if (kind === 'f') return v >= 0.95 ? ['good', 'Fully funded'] : v >= 0.7 ? ['warning', 'Cash limited'] : ['critical', 'Launches scaled back'];
+}
+function delta(v, r, unit, higherBetter, digits = 1) {
+  const d = v - r; if (Math.abs(d) < Math.pow(10, -digits) / 2) return `<span class="delta flat">same as reference</span>`;
+  const good = higherBetter ? d > 0 : d < 0;
+  return `<span class="delta ${good ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}${unit} vs reference</span>`;
+}
+function renderTiles(s, r) {
+  const t = [];
+  const pill = ([cls, txt]) => `<span class="pill ${cls}">${txt}</span>`;
+  t.push(`<div class="tile"><span class="k">Subscribers, end 2028 (median)</span><span class="v">${s.subs50.toFixed(1)}M</span><span class="sub">90% of futures: ${s.subs5.toFixed(1)}M to ${s.subs95.toFixed(1)}M</span>${delta(s.subs50, r.subs50, 'M', true)}</div>`);
+  t.push(`<div class="tile"><span class="k">Chance of a congestion episode</span><span class="v">${Math.round(s.pCong * 100)}%</span>${pill(status('p', s.pCong))}<span class="sub">Chance of collapse: ${Math.round(s.pCol * 100)}%</span>${delta(s.pCong * 100, r.pCong * 100, ' pts', false, 0)}</div>`);
+  t.push(`<div class="tile"><span class="k">Lowest service quality, worst 5% of futures</span><span class="v">${s.q5.toFixed(2)}</span>${pill(status('q', s.q5))}${delta(s.q5, r.q5, '', true, 2)}</div>`);
+  t.push(`<div class="tile"><span class="k">Free cash flow 2026 to 2028 (median)</span><span class="v">$${s.fcf50.toFixed(1)}B</span><span class="sub">Worst 5% of futures: $${s.fcf5.toFixed(1)}B</span>${delta(s.fcf50, r.fcf50, 'B', true)}</div>`);
+  t.push(`<div class="tile"><span class="k">Operating income 2026 to 2028 (median)</span><span class="v">$${s.oi50.toFixed(1)}B</span>${delta(s.oi50, r.oi50, 'B', true)}</div>`);
+  t.push(`<div class="tile"><span class="k">Launch funding, worst 5% of futures</span><span class="v">${Math.round(s.fund5 * 100)}%</span>${pill(status('f', s.fund5))}<span class="sub">Share of planned satellite spending that cash flow could cover</span></div>`);
+  document.getElementById('tiles').innerHTML = t.join('');
+}
+
+// ---------- controls ----------
+const $ = id => document.getElementById(id);
+function syncControls() {
+  const p = state.pol;
+  $('planFull').setAttribute('aria-pressed', String(!p.plan)); $('planDemand').setAttribute('aria-pressed', String(p.plan));
+  $('headroom').disabled = !p.plan; $('headroom').value = p.headroom; $('launch').value = p.launch; $('gate').value = p.gate; $('price').value = p.price; $('reinvest').value = p.reinvest;
+  $('headroomOut').textContent = p.plan ? `${(+p.headroom).toFixed(2)}x` : 'not used';
+  $('launchOut').textContent = p.launch <= 1.0001 ? 'none' : `+${Math.round((p.launch - 1) * 100)}%`;
+  $('gateOut').textContent = p.gate >= 1.345 ? 'off' : `${Math.round(p.gate * 100)}%`;
+  $('priceOut').textContent = `${p.price > 0 ? '+' : p.price < 0 ? '−' : ''}${Math.abs(Math.round(p.price * 100))}%`;
+  $('reinvestOut').textContent = `${Math.round(p.reinvest * 100)}%`;
+  document.querySelectorAll('#shocks .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === state.shock)));
+  const pr = PRESETS.find(x => JSON.stringify(x.pol) === JSON.stringify(p));
+  $('scenName').textContent = `${state.shock} · ${pr ? pr.name + ' policy' : 'custom policy'}`;
+}
+let timer = null, runId = 0;
+function recompute() {
+  syncControls();
+  const central = monthly(TwinModel.run(scenarioParams(state.shock, state.pol)));
+  last = { central, band: last && last.band };
+  updateCharts();
+  clearTimeout(timer); const id = ++runId; $('busy').textContent = 'running 200 futures…';
+  timer = setTimeout(() => monteCarlo(state.shock, state.pol, res => {
+    if (id !== runId) return;
+    last = { central, band: res.band }; updateCharts(); renderTiles(summarise(res.K), refMC); $('busy').textContent = '200 futures';
+  }), 120);
+}
+function initControls() {
+  $('shocks').innerHTML = Object.keys(SHOCKS).map(k => `<button type="button" class="chip" data-k="${k}" title="${k}">${SHOCK_SHORT[k]}</button>`).join('');
+  $('shocks').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.shock = b.dataset.k; recompute(); });
+  $('planFull').onclick = () => { state.pol.plan = false; recompute(); };
+  $('planDemand').onclick = () => { state.pol.plan = true; recompute(); };
+  for (const [id, key] of [['headroom', 'headroom'], ['launch', 'launch'], ['gate', 'gate'], ['price', 'price'], ['reinvest', 'reinvest']])
+    $(id).addEventListener('input', e => { state.pol[key] = +e.target.value; recompute(); });
+  $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p.name}</button>`).join('');
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.pol = { ...PRESETS[+b.dataset.i].pol }; recompute(); });
+}
+
+// ---------- precomputed results ----------
+const SEAS = ['Calm', 'Disruptor price war', 'Recession, 12 months', 'Supply crunch', 'Perfect storm'];
+const POLS = ['Build at full rate (baseline)', 'Lean planning', 'Plan 30% spare capacity', 'Gate sales at 90% of capacity', 'Extra launch capacity +25%', 'Reinvest 80% of cash flow', 'Price +20%', 'Price -30%'];
+const METRICS = { 'P(congestion episode)': ['Chance of congestion', v => `${Math.round(v * 100)}%`, 'Chance of a 3-month congestion episode in 2026 to 2028. Darker is riskier.', true],
+  'P(service collapse)': ['Chance of collapse', v => `${Math.round(v * 100)}%`, 'Chance of service collapse (quality below 0.6 for 3+ months). Darker is riskier.', true],
+  'Free cash flow median ($B)': ['Free cash flow', v => `$${v.toFixed(0)}B`, 'Median free cash flow 2026 to 2028. Darker is more cash.', false],
+  'Subscribers end median (M)': ['Subscribers 2028', v => `${v.toFixed(1)}M`, 'Median subscribers at end 2028. Darker is more subscribers.', false] };
+const RAMP = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
+let heatMetric = 'P(congestion episode)';
+function renderHeat() {
+  const [label, fmt, note] = METRICS[heatMetric]; $('heatNote').textContent = note + ' 300 futures per cell.';
+  const vals = RESULTS.risk.map(r => r[heatMetric]); const lo = Math.min(...vals), hi = Math.max(...vals);
+  const cell = v => { const f = hi > lo ? (v - lo) / (hi - lo) : 0; const i = Math.round(f * (RAMP.length - 1)); return `<td class="cell" style="background:${RAMP[i]};color:${i >= 6 ? '#ffffff' : '#0b1626'}" title="${fmt(v)}">${fmt(v)}</td>`; };
+  let h = `<thead><tr><th>Sea state</th>${POLS.map(p => `<th class="col">${p.replace(' (baseline)', '<br>(baseline)')}</th>`).join('')}</tr></thead><tbody>`;
+  for (const s of SEAS) { h += `<tr><th>${s}</th>`; for (const p of POLS) { const r = RESULTS.risk.find(x => x['Sea state'] === s && x.Policy === p); h += cell(r[heatMetric]); } h += '</tr>'; }
+  $('heat').innerHTML = h + '</tbody>';
+  document.querySelectorAll('#heatMetric .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === heatMetric)));
+}
+let frontSea = 'Calm', tornOut = 'Lowest service quality';
+function paretoOf(T) { const s = T.slice().sort((a, b) => a.p - b.p || b.fcf - a.fcf); const f = []; let bestF = -Infinity; for (const t of s) if (t.fcf > bestF) { f.push(t); bestF = t.fcf; } return f; }
+function renderFront() {
+  const c = themeColors(); if (charts.front) charts.front.destroy();
+  const T = RESULTS.frontier[frontSea], F = paretoOf(T);
+  const hand = POLS.filter(p => !p.startsWith('Price') && p !== 'Reinvest 80% of cash flow').map(p => { const r = RESULTS.risk.find(x => x['Sea state'] === frontSea && x.Policy === p); return { x: r['P(congestion episode)'] * 100, y: r['Free cash flow median ($B)'], name: p }; });
+  const tip = it => { const d = it.raw; return d.name ? `${d.name}: ${d.y.toFixed(1)}B, ${d.x.toFixed(0)}% risk` : `plan ${d.h.toFixed(2)}x, launches +${Math.round((d.m - 1) * 100)}%, sell to ${Math.round(d.g * 100)}%: $${d.y.toFixed(1)}B, ${d.x.toFixed(0)}% risk`; };
+  const mk = t => ({ x: t.p * 100, y: t.fcf, h: t.h, m: t.m, g: t.g });
+  charts.front = new Chart($('cFront'), { type: 'scatter', data: { datasets: [
+      { label: 'Best trade-offs', data: F.map(mk), showLine: true, borderColor: c.accent, backgroundColor: c.accent, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, order: 1 },
+      { label: 'Hand-picked', data: hand, pointStyle: 'rect', backgroundColor: c.orange, borderColor: c.surface, borderWidth: 1.5, pointRadius: 6, pointHoverRadius: 8, order: 0 },
+      { label: 'Tried', data: T.map(mk), backgroundColor: c.ref, borderColor: c.surface, borderWidth: 1, pointRadius: 3, pointHoverRadius: 5, order: 2 } ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: c.surface, titleColor: c.ink, bodyColor: c.ink2, borderColor: c.line, borderWidth: 1, bodyFont: { family: 'IBM Plex Mono', size: 11.5 }, callbacks: { label: tip } } },
+      scales: { x: { title: { display: true, text: 'Chance of a congestion episode (%)', color: c.ink2, font: { size: 11.5 } }, ticks: { color: c.ink3, font: { family: 'IBM Plex Mono', size: 11 } }, grid: { color: c.line, lineWidth: .5 } },
+                y: { title: { display: true, text: 'Median free cash flow 2026-28 ($B)', color: c.ink2, font: { size: 11.5 } }, ticks: { color: c.ink3, font: { family: 'IBM Plex Mono', size: 11 }, maxTicksLimit: 6 }, grid: { color: c.line, lineWidth: .5 }, border: { display: false } } } } });
+  document.querySelectorAll('#frontSea .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === frontSea)));
+}
+function renderTorn() {
+  const c = themeColors(); if (charts.torn) charts.torn.destroy();
+  const rows = RESULTS.tornado.filter(r => r.Outcome === tornOut).sort((a, b) => b.Swing - a.Swing).slice(0, 10);
+  const base = rows[0].Baseline, labels = rows.map(r => r.Parameter);
+  const allv = rows.flatMap(r => [r['At low'], r['At high'], base]); const vmin = Math.min(...allv), vmax = Math.max(...allv), pad = (vmax - vmin) * 0.08 || 0.01;
+  const unit = tornOut.includes('(M)') ? v => `${v.toFixed(1)}M` : tornOut.includes('($B)') ? v => `$${v.toFixed(1)}B` : v => v.toFixed(3);
+  charts.torn = new Chart($('cTorn'), { type: 'bar', data: { labels, datasets: [
+      { label: 'Low end', data: rows.map(r => [base, r['At low']]), backgroundColor: c.orange, borderRadius: 3, borderSkipped: false, grouped: false, barPercentage: .7 },
+      { label: 'High end', data: rows.map(r => [base, r['At high']]), backgroundColor: c.accent, borderRadius: 3, borderSkipped: false, grouped: false, barPercentage: .7 } ] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: c.surface, titleColor: c.ink, bodyColor: c.ink2, borderColor: c.line, borderWidth: 1, bodyFont: { family: 'IBM Plex Mono', size: 11.5 },
+        callbacks: { label: it => { const r = rows[it.dataIndex]; const lo = it.datasetIndex === 0; return `${lo ? 'Low' : 'High'} (${lo ? r.Low : r.High}): ${unit(lo ? r['At low'] : r['At high'])} vs ${unit(base)}`; } } } },
+      scales: { x: { min: vmin - pad, max: vmax + pad, ticks: { color: c.ink3, font: { family: 'IBM Plex Mono', size: 11 }, callback: v => unit(+v), maxTicksLimit: 6 }, grid: { color: c.line, lineWidth: .5 } },
+                y: { ticks: { color: c.ink2, font: { size: 11.5 } }, grid: { display: false } } } } });
+  document.querySelectorAll('#tornOut .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === tornOut)));
+}
+function initResults() {
+  $('heatMetric').innerHTML = Object.entries(METRICS).map(([k, v]) => `<button type="button" class="chip" data-k="${k}">${v[0]}</button>`).join('');
+  $('heatMetric').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { heatMetric = b.dataset.k; renderHeat(); } });
+  $('frontSea').innerHTML = ['Calm', 'Perfect storm'].map(k => `<button type="button" class="chip" data-k="${k}">${k}</button>`).join('');
+  $('frontSea').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { frontSea = b.dataset.k; renderFront(); } });
+  $('tornOut').innerHTML = [['Subscribers end (M)', 'Subscribers'], ['Lowest service quality', 'Service'], ['Operating income ($B)', 'Income']].map(([k, l]) => `<button type="button" class="chip" data-k="${k}">${l}</button>`).join('');
+  $('tornOut').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { tornOut = b.dataset.k; renderTorn(); } });
+  renderHeat(); renderFront(); renderTorn();
+}
+
+// ---------- start ----------
+function redrawAll() { buildCharts(); updateCharts(); renderFront(); renderTorn(); }
+function start() {
+  initControls(); initResults(); buildCharts();
+  ref = monthly(TwinModel.run(scenarioParams('Calm', PRESETS[0].pol)));
+  syncControls(); $('busy').textContent = 'running 200 futures…';
+  last = { central: ref, band: null }; updateCharts();
+  monteCarlo('Calm', PRESETS[0].pol, res => { refMC = summarise(res.K); last = { central: ref, band: res.band }; updateCharts(); renderTiles(refMC, refMC); $('busy').textContent = '200 futures'; });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+document.fonts && document.fonts.ready ? document.fonts.ready.then(start) : start();
+</script>

@@ -1,0 +1,1050 @@
+{UTF-8}
+Falcon launch rate lookup(
+	[(0,0)-(100,300)],(6,80),(18,146),(30,160),(42,183),(54,250),(64,278))
+	~	satellites/Month
+	~	Derived from in-orbit counts and launch milestones (data_sources.md).
+	|
+
+Falcon projection start=
+	72
+	~	Month
+	~	Falcon factor applies from Jan 2027.
+	|
+
+Falcon factor=
+	1
+	~	Dmnl
+	~	2027-28 Falcon V2 rate relative to 2026. Monte Carlo: Uniform(0.4, 1.0).
+	|
+
+Launch capacity multiplier=
+	1
+	~	Dmnl
+	~	Policy lever: launch capacity investment (from Policy start).
+	|
+
+Policy start=
+	60
+	~	Month
+	~	Policies, shocks and random inputs act from this time (Jan 2026; earlier for counterfactuals).
+	|
+
+Falcon capacity=
+	Falcon launch rate lookup(Time) * IF THEN ELSE(Time >= Falcon projection start, Falcon factor, 1) * IF THEN ELSE(Time >= Policy start, Launch capacity multiplier, 1)
+	~	satellites/Month
+	~	
+	|
+
+Production=
+	Desired production * Funding factor
+	~	satellites/Month
+	~	Satellites ordered into production.
+	|
+
+Initial satellites in production=
+	250
+	~	satellites
+	~	Assumed.
+	|
+
+Launch delay=
+	3
+	~	Month
+	~	Assumed.
+	|
+
+Ready to launch=
+	DELAY FIXED(Production, Launch delay, Initial satellites in production / Launch delay)
+	~	satellites/Month
+	~	Satellites leaving production.
+	|
+
+Satellites in production= INTEG (
+	Production - Ready to launch,
+		Initial satellites in production)
+	~	satellites
+	~	
+	|
+
+Halt start=
+	999
+	~	Month
+	~	Launch halt (grounding) start; 999 = no halt.
+	|
+
+Halt end=
+	999
+	~	Month
+	~	Launch halt end.
+	|
+
+Halt active=
+	IF THEN ELSE(Time >= Halt start :AND: Time < Halt end, 1, 0)
+	~	Dmnl
+	~	
+	|
+
+Catch up share=
+	0.5
+	~	Dmnl
+	~	Backlog launched at up to this share of extra Falcon capacity after a halt. Assumed.
+	|
+
+To backlog=
+	Ready to launch * Halt active
+	~	satellites/Month
+	~	
+	|
+
+Backlog release=
+	(1 - Halt active) * MIN(Satellites awaiting launch / TIME STEP, Catch up share * Falcon capacity)
+	~	satellites/Month
+	~	
+	|
+
+Satellites awaiting launch= INTEG (
+	To backlog - Backlog release,
+		0)
+	~	satellites
+	~	Built during a halt, waiting to fly.
+	|
+
+Falcon reliability=
+	1
+	~	Dmnl
+	~	Share of Falcon batches that succeed. Monte Carlo: monthly series, per-batch success 0.997.
+	|
+
+Falcon reliability active=
+	IF THEN ELSE(Time >= Policy start, Falcon reliability, 1)
+	~	Dmnl
+	~	
+	|
+
+Falcon launches=
+	(Ready to launch * (1 - Halt active) + Backlog release) * Falcon reliability active
+	~	satellites/Month
+	~	
+	|
+
+Starship ramp start=
+	72
+	~	Month
+	~	Operational V3 cadence begins. Monte Carlo: Uniform(72, 96).
+	|
+
+Starship flights per year=
+	20
+	~	flights
+	~	Per year. Monte Carlo: Triangular(4, 20, 100).
+	|
+
+Months per year=
+	12
+	~	Month
+	~	
+	|
+
+Starship success=
+	0.85
+	~	Dmnl
+	~	Per-flight success. Monte Carlo: Uniform(0.70, 0.95).
+	|
+
+Satellites per Starship=
+	60
+	~	satellites/flights
+	~	Sourced: SpaceX.
+	|
+
+Starship scale=
+	1
+	~	Dmnl
+	~	Shock: 0 = Starship never reaches cadence.
+	|
+
+Starship input=
+	Starship flights per year / Months per year * Starship success * Satellites per Starship
+	~	satellites/Month
+	~	V3 satellites delivered per month. Monte Carlo replaces this with a random series.
+	|
+
+Starship attempts planned=
+	IF THEN ELSE(Time >= Starship ramp start, Starship input / Starship success * Starship scale, 0)
+	~	satellites/Month
+	~	Before funding and halts.
+	|
+
+Starship deliveries=
+	IF THEN ELSE(Time >= Starship ramp start, Starship input * Starship scale, 0) * Funding factor * (1 - Halt active)
+	~	satellites/Month
+	~	
+	|
+
+Starship attempts=
+	Starship attempts planned * Funding factor * (1 - Halt active)
+	~	satellites/Month
+	~	Includes failed flights, for capex.
+	|
+
+First Starship satellites=
+	26
+	~	satellites
+	~	Sourced: Flight 14.
+	|
+
+First flight time=
+	68.9
+	~	Month
+	~	28 Sep 2026.
+	|
+
+First flight=
+	First Starship satellites * PULSE(First flight time, TIME STEP) / TIME STEP
+	~	satellites/Month
+	~	
+	|
+
+Launches total=
+	Falcon launches + Starship deliveries + First flight
+	~	satellites/Month
+	~	
+	|
+
+Initial satellites in orbit=
+	1000
+	~	satellites
+	~	Sourced: approx. Jan 2021.
+	|
+
+Satellite lifetime=
+	60
+	~	Month
+	~	Sourced: -5 year design life.
+	|
+
+Fleet loss time=
+	999
+	~	Month
+	~	Shock: time of a fleet loss event (e.g. solar storm); 999 = none.
+	|
+
+Fleet loss share=
+	0
+	~	Dmnl
+	~	Shock: share of satellites in orbit lost.
+	|
+
+Fleet loss pulse=
+	PULSE(Fleet loss time, TIME STEP) / TIME STEP
+	~	1/Month
+	~	
+	|
+
+Fleet loss survival factor=
+	IF THEN ELSE(Time >= Fleet loss time :AND: Time < Fleet loss time + Satellite lifetime, 1 - Fleet loss share, 1)
+	~	Dmnl
+	~	Stops lost satellites from being retired a second time.
+	|
+
+Scheduled retirement=
+	DELAY FIXED(Launches total, Satellite lifetime, Initial satellites in orbit / Satellite lifetime)
+	~	satellites/Month
+	~	Launches from one lifetime ago. DELAY FIXED must stand alone in its equation in Vensim.
+	|
+
+Retirement=
+	Scheduled retirement * Fleet loss survival factor
+	~	satellites/Month
+	~	
+	|
+
+Fleet loss=
+	Satellites in orbit * Fleet loss share * Fleet loss pulse
+	~	satellites/Month
+	~	
+	|
+
+Satellites in orbit= INTEG (
+	Falcon launches + Starship deliveries + First flight - Retirement - Fleet loss,
+		Initial satellites in orbit)
+	~	satellites
+	~	
+	|
+
+V1 capacity per satellite=
+	718
+	~	subscribers/satellites
+	~	Derived from the 2022 congestion onset.
+	|
+
+V2 multiplier=
+	4
+	~	Dmnl
+	~	Sourced: SpaceX.
+	|
+
+V2 first launch=
+	25
+	~	Month
+	~	Sourced: 27 Feb 2023.
+	|
+
+V2 rollout complete=
+	58.944
+	~	Month
+	~	Estimated from Ookla speeds; consistent with documented rollout problems.
+	|
+
+V3 multiplier=
+	10
+	~	Dmnl
+	~	Sourced claim vs V2 Mini. Monte Carlo: Triangular(6, 10, 10).
+	|
+
+V2 share of new launches=
+	MIN(1, MAX(0, (Time - V2 first launch) / (V2 rollout complete - V2 first launch)))
+	~	Dmnl
+	~	
+	|
+
+Falcon satellite capacity=
+	V1 capacity per satellite * (1 + (V2 multiplier - 1) * V2 share of new launches)
+	~	subscribers/satellites
+	~	
+	|
+
+V3 satellite capacity=
+	V1 capacity per satellite * V2 multiplier * V3 multiplier
+	~	subscribers/satellites
+	~	
+	|
+
+Capacity added=
+	Falcon launches * Falcon satellite capacity + (Starship deliveries + First flight) * V3 satellite capacity
+	~	subscribers/Month
+	~	
+	|
+
+Scheduled capacity retirement=
+	DELAY FIXED(Capacity added, Satellite lifetime, Initial satellites in orbit * V1 capacity per satellite / Satellite lifetime)
+	~	subscribers/Month
+	~	Capacity added one lifetime ago.
+	|
+
+Capacity retired=
+	Scheduled capacity retirement * Fleet loss survival factor
+	~	subscribers/Month
+	~	
+	|
+
+Capacity loss=
+	Constellation capacity * Fleet loss share * Fleet loss pulse
+	~	subscribers/Month
+	~	
+	|
+
+Constellation capacity= INTEG (
+	Capacity added - Capacity retired - Capacity loss,
+		Initial satellites in orbit * V1 capacity per satellite)
+	~	subscribers
+	~	Subscribers servable at full footprint.
+	|
+
+Footprint lookup(
+	[(0,0)-(100,200)],(0,3),(6,12),(12,25),(17,32),(25,48),(57,150),(63,164))
+	~	countries
+	~	Sourced country counts.
+	|
+
+Footprint data end=
+	63
+	~	Month
+	~	
+	|
+
+Countries at data end=
+	164
+	~	countries
+	~	Sourced: S-1, Q1 2026.
+	|
+
+Extra countries=
+	10
+	~	countries
+	~	Added by end 2028. Monte Carlo: Uniform(0, 20).
+	|
+
+Countries served=
+	IF THEN ELSE(Time <= Footprint data end, Footprint lookup(Time), Countries at data end + Extra countries * MIN(1, (Time - Footprint data end) / (FINAL TIME - Footprint data end)))
+	~	countries
+	~	
+	|
+
+Reference footprint=
+	150
+	~	countries
+	~	Oct 2025 footprint.
+	|
+
+Usable share=
+	Countries served / Reference footprint
+	~	Dmnl
+	~	
+	|
+
+Effective capacity=
+	Constellation capacity * Usable share
+	~	subscribers
+	~	
+	|
+
+Market potential at reference footprint=
+	77459666.924
+	~	subscribers
+	~	Estimated (central of 30M-200M).
+	|
+
+Market potential=
+	Market potential at reference footprint * Usable share
+	~	subscribers
+	~	
+	|
+
+Initial subscribers=
+	10000
+	~	subscribers
+	~	Sourced: early 2021.
+	|
+
+Potential subscribers=
+	MAX(Market potential - Subscribers - Churned subscribers, 0)
+	~	subscribers
+	~	Churned subscribers leave the market.
+	|
+
+Innovation coefficient=
+	0.0026718781
+	~	1/Month
+	~	Estimated (Bass p).
+	|
+
+Imitation coefficient=
+	0.0520951675
+	~	1/Month
+	~	Estimated (Bass q).
+	|
+
+Seasonal amplitude=
+	0.12
+	~	Dmnl
+	~	Assumed.
+	|
+
+Seasonal phase=
+	9
+	~	Month
+	~	Assumed.
+	|
+
+Seasonal effect=
+	1 + Seasonal amplitude * SIN(2 * 3.14159265358979 * (Time - Seasonal phase) / Months per year)
+	~	Dmnl
+	~	
+	|
+
+Price change=
+	0
+	~	Dmnl
+	~	Policy lever: relative change to ARPU (e.g. -0.3).
+	|
+
+Price change active=
+	IF THEN ELSE(Time >= Policy start, Price change, 0)
+	~	Dmnl
+	~	
+	|
+
+Leo entry time=
+	72
+	~	Month
+	~	Amazon Leo consumer launch. Monte Carlo: Uniform(66, 78).
+	|
+
+Leo max diversion=
+	0.13
+	~	Dmnl
+	~	Share of new sign-ups diverted at full strength. Monte Carlo: Uniform(0.05, 0.21).
+	|
+
+Competitor ramp months=
+	0
+	~	Month
+	~	0 = ramp until end of run; otherwise months to full strength.
+	|
+
+Competitor ramp=
+	IF THEN ELSE(Competitor ramp months > 0, Competitor ramp months, MAX(FINAL TIME - Leo entry time, 0.000000001))
+	~	Month
+	~	
+	|
+
+Competitor strength=
+	IF THEN ELSE(Time >= Leo entry time, MIN(1, (Time - Leo entry time) / Competitor ramp), 0)
+	~	Dmnl
+	~	
+	|
+
+Leo diversion=
+	Leo max diversion * Competitor strength
+	~	Dmnl
+	~	
+	|
+
+Competitor price cut=
+	0
+	~	Dmnl
+	~	Shock: price cut forced by a price war.
+	|
+
+Competitor churn=
+	0.003
+	~	1/Month
+	~	Extra churn at full competitor strength. Monte Carlo: Uniform(0, 0.006).
+	|
+
+Effective price change=
+	Price change active - Competitor price cut * Competitor strength
+	~	Dmnl
+	~	
+	|
+
+Price elasticity=
+	0.6
+	~	Dmnl
+	~	Sourced range 0.4-1.0.
+	|
+
+Price effect=
+	(1 / (1 + Effective price change)) ^ Price elasticity
+	~	Dmnl
+	~	
+	|
+
+Demand mult=
+	1
+	~	Dmnl
+	~	Demand shock or noise series.
+	|
+
+Demand multiplier active=
+	IF THEN ELSE(Time >= Policy start, Demand mult, 1)
+	~	Dmnl
+	~	
+	|
+
+Minimum subscribers=
+	1
+	~	subscribers
+	~	Avoids division by zero.
+	|
+
+Capacity ratio=
+	Effective capacity / MAX(Subscribers, Minimum subscribers)
+	~	Dmnl
+	~	
+	|
+
+Demand concentration=
+	0.5
+	~	Dmnl
+	~	Spread of demand density across archetypes. Monte Carlo: Uniform(0.3, 0.7).
+	|
+
+Density 1=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (-1.2815515655446004))
+	~	Dmnl
+	~	Relative demand density, archetype 1.
+	|
+
+Density 2=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (-0.5244005127080407))
+	~	Dmnl
+	~	Relative demand density, archetype 2.
+	|
+
+Density 3=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (0))
+	~	Dmnl
+	~	Relative demand density, archetype 3.
+	|
+
+Density 4=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (0.5244005127080407))
+	~	Dmnl
+	~	Relative demand density, archetype 4.
+	|
+
+Density 5=
+	EXP(Demand concentration ^ 2 / 2 + Demand concentration * (1.2815515655446004))
+	~	Dmnl
+	~	Relative demand density, archetype 5.
+	|
+
+Local quality 1=
+	MIN(1, Capacity ratio / Density 1)
+	~	Dmnl
+	~	
+	|
+
+Local quality 2=
+	MIN(1, Capacity ratio / Density 2)
+	~	Dmnl
+	~	
+	|
+
+Local quality 3=
+	MIN(1, Capacity ratio / Density 3)
+	~	Dmnl
+	~	
+	|
+
+Local quality 4=
+	MIN(1, Capacity ratio / Density 4)
+	~	Dmnl
+	~	
+	|
+
+Local quality 5=
+	MIN(1, Capacity ratio / Density 5)
+	~	Dmnl
+	~	
+	|
+
+Service quality=
+	(Local quality 1 + Local quality 2 + Local quality 3 + Local quality 4 + Local quality 5) / 5
+	~	Dmnl
+	~	User-average quality.
+	|
+
+Quality threshold=
+	0.6
+	~	Dmnl
+	~	Assumed.
+	|
+
+Churn excess 1=
+	MAX(0, (Quality threshold - Local quality 1) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 2=
+	MAX(0, (Quality threshold - Local quality 2) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 3=
+	MAX(0, (Quality threshold - Local quality 3) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 4=
+	MAX(0, (Quality threshold - Local quality 4) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Churn excess 5=
+	MAX(0, (Quality threshold - Local quality 5) / Quality threshold)
+	~	Dmnl
+	~	
+	|
+
+Base churn=
+	0.01
+	~	1/Month
+	~	Assumed.
+	|
+
+Max churn=
+	0.12
+	~	1/Month
+	~	Assumed.
+	|
+
+Quality churn=
+	(Max churn - Base churn) * (Churn excess 1 + Churn excess 2 + Churn excess 3 + Churn excess 4 + Churn excess 5) / 5
+	~	1/Month
+	~	
+	|
+
+Churn mult=
+	1
+	~	Dmnl
+	~	Shock series on base churn.
+	|
+
+Churn multiplier active=
+	IF THEN ELSE(Time >= Policy start, Churn mult, 1)
+	~	Dmnl
+	~	
+	|
+
+Churn fraction=
+	Base churn * Churn multiplier active + Quality churn + Competitor churn * Competitor strength
+	~	1/Month
+	~	
+	|
+
+Gating on=
+	0
+	~	Dmnl
+	~	Policy lever: 1 = gate sales.
+	|
+
+Subscriber cap=
+	0.9
+	~	Dmnl
+	~	Share of effective capacity the operator will sell.
+	|
+
+Gate softness=
+	0.1
+	~	Dmnl
+	~	Assumed.
+	|
+
+Sales limit=
+	Subscriber cap * Effective capacity
+	~	subscribers
+	~	
+	|
+
+Sales gate=
+	IF THEN ELSE(Gating on = 1 :AND: Time >= Policy start, MAX(0, MIN(1, (Sales limit - Subscribers) / (Gate softness * Sales limit))), 1)
+	~	Dmnl
+	~	
+	|
+
+Quality signal floor=
+	0.2
+	~	Dmnl
+	~	Poor service never stops sign-ups entirely.
+	|
+
+Adoption=
+	Potential subscribers * (Innovation coefficient + Imitation coefficient * Subscribers / Market potential) * Price effect * MAX(Quality signal floor, Service quality) * Seasonal effect * Demand multiplier active * (1 - Leo diversion) * Sales gate
+	~	subscribers/Month
+	~	Bass diffusion.
+	|
+
+Churn=
+	Subscribers * Churn fraction
+	~	subscribers/Month
+	~	
+	|
+
+Subscribers= INTEG (
+	Adoption - Churn,
+		Initial subscribers)
+	~	subscribers
+	~	
+	|
+
+Churned subscribers= INTEG (
+	Churn,
+		0)
+	~	subscribers
+	~	
+	|
+
+Speed reference=
+	62.5
+	~	Mbps
+	~	Sourced: Ookla US median at congestion onset.
+	|
+
+Modelled speed=
+	Speed reference * Capacity ratio
+	~	Mbps
+	~	
+	|
+
+ARPU lookup(
+	[(0,0)-(100,120)],(0,99),(29.5,99),(41.5,91),(49,86),(52,85),(57,76),(61,66),(64,66))
+	~	USD/(subscribers*Month)
+	~	Sourced: S-1.
+	|
+
+ARPU mult=
+	1
+	~	Dmnl
+	~	Shock series on ARPU.
+	|
+
+ARPU multiplier active=
+	IF THEN ELSE(Time >= Policy start, ARPU mult, 1)
+	~	Dmnl
+	~	
+	|
+
+ARPU=
+	ARPU lookup(Time) * (1 + Effective price change) * ARPU multiplier active
+	~	USD/(subscribers*Month)
+	~	
+	|
+
+Revenue multiplier=
+	1.93756217
+	~	Dmnl
+	~	Derived: total revenue / subscription revenue, 2023-25.
+	|
+
+Revenue=
+	Subscribers * ARPU * Revenue multiplier
+	~	USD/Month
+	~	
+	|
+
+Fixed operating cost=
+	258666267.72
+	~	USD/Month
+	~	Derived from S-1 (2024-25).
+	|
+
+Variable cost per subscriber=
+	16.4892136387
+	~	USD/(subscribers*Month)
+	~	Derived from S-1 (2024-25).
+	|
+
+Cash operating cost=
+	Fixed operating cost + Variable cost per subscriber * Subscribers
+	~	USD/Month
+	~	
+	|
+
+Operating cash flow=
+	Revenue - Cash operating cost
+	~	USD/Month
+	~	
+	|
+
+Capex per satellite=
+	1509266.153
+	~	USD/satellites
+	~	Derived: 2025 capex / satellites launched.
+	|
+
+V3 capex ratio=
+	2.5
+	~	Dmnl
+	~	Assumed.
+	|
+
+Capex=
+	Production * Capex per satellite + Starship attempts * Capex per satellite * V3 capex ratio
+	~	USD/Month
+	~	
+	|
+
+Scheduled capital retirement=
+	DELAY FIXED(Capex, Satellite lifetime, Initial satellites in orbit * Capex per satellite / Satellite lifetime)
+	~	USD/Month
+	~	Capex from one lifetime ago.
+	|
+
+Capital retired=
+	Scheduled capital retirement * Fleet loss survival factor
+	~	USD/Month
+	~	
+	|
+
+Capital loss=
+	Capital in service * Fleet loss share * Fleet loss pulse
+	~	USD/Month
+	~	
+	|
+
+Capital in service= INTEG (
+	Capex - Capital retired - Capital loss,
+		Initial satellites in orbit * Capex per satellite)
+	~	USD
+	~	
+	|
+
+Depreciation=
+	Capital in service / Satellite lifetime
+	~	USD/Month
+	~	
+	|
+
+Operating cost=
+	Depreciation + Cash operating cost
+	~	USD/Month
+	~	
+	|
+
+Operating income=
+	Revenue - Operating cost
+	~	USD/Month
+	~	
+	|
+
+Cumulative operating income= INTEG (
+	Operating income,
+		0)
+	~	USD
+	~	KPI.
+	|
+
+Cumulative free cash flow= INTEG (
+	Operating cash flow - Capex,
+		0)
+	~	USD
+	~	KPI for the If-What optimisation.
+	|
+
+Build at full rate=
+	1
+	~	Dmnl
+	~	Policy lever: 1 = build at full launch capacity (baseline); 0 = plan from demand.
+	|
+
+Planning headroom=
+	1.3
+	~	Dmnl
+	~	Policy lever: spare capacity planned for, used when Build at full rate = 0.
+	|
+
+Adjustment fraction=
+	0.3
+	~	1/Month
+	~	Assumed.
+	|
+
+Minimum satellites=
+	1
+	~	satellites
+	~	Avoids division by zero.
+	|
+
+Minimum capacity per satellite=
+	0.000000001
+	~	subscribers/satellites
+	~	Avoids division by zero.
+	|
+
+Average capacity per satellite=
+	Constellation capacity / MAX(Satellites in orbit, Minimum satellites)
+	~	subscribers/satellites
+	~	
+	|
+
+Satellites required=
+	Subscribers * Planning headroom / MAX(Average capacity per satellite * Usable share, Minimum capacity per satellite)
+	~	satellites
+	~	
+	|
+
+Planned production=
+	(Satellites required - Satellites in orbit) * Adjustment fraction + Satellites in orbit / Satellite lifetime
+	~	satellites/Month
+	~	
+	|
+
+Planning active=
+	IF THEN ELSE(Build at full rate = 0 :AND: Time >= Policy start, 1, 0)
+	~	Dmnl
+	~	
+	|
+
+Desired production=
+	IF THEN ELSE(Planning active = 1, MIN(MAX(Planned production, 0), Falcon capacity), Falcon capacity)
+	~	satellites/Month
+	~	
+	|
+
+Funding on=
+	1
+	~	Dmnl
+	~	1 = capex limited by cash flow from Funding start.
+	|
+
+Funding start=
+	60
+	~	Month
+	~	
+	|
+
+Reinvestment share=
+	0.55
+	~	Dmnl
+	~	Derived 0.46-0.60. Policy lever.
+	|
+
+Reinvest mult=
+	1
+	~	Dmnl
+	~	Shock series: share of cash diverted (recession).
+	|
+
+External funding=
+	0
+	~	USD/Month
+	~	Assumed.
+	|
+
+Minimum capex=
+	0.000000001
+	~	USD/Month
+	~	Avoids division by zero.
+	|
+
+Capex needed=
+	Desired production * Capex per satellite + Starship attempts planned * Capex per satellite * V3 capex ratio
+	~	USD/Month
+	~	
+	|
+
+Funds available=
+	Reinvestment share * Reinvest mult * MAX(0, Operating cash flow) + External funding
+	~	USD/Month
+	~	
+	|
+
+Funding factor=
+	IF THEN ELSE(Funding on = 1 :AND: Time >= Funding start :AND: Capex needed > 0, MIN(1, Funds available / MAX(Capex needed, Minimum capex)), 1)
+	~	Dmnl
+	~	
+	|
+
+********************************************************
+	.Control
+********************************************************~
+		Simulation Control Parameters
+	|
+
+FINAL TIME  = 96
+	~	Month
+	~	Dec 2028 (t = 0 is Jan 2021).
+	|
+
+INITIAL TIME  = 0
+	~	Month
+	~	Jan 2021.
+	|
+
+SAVEPER  = 
+        TIME STEP
+	~	Month [0,?]
+	~	
+	|
+
+TIME STEP  = 0.125
+	~	Month [0,?]
+	~	Verified converged (under 1% change at 0.0625).
+	|
